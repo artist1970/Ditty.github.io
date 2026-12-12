@@ -1,1 +1,34 @@
-# Ditty.github.io
+# Ditty
+
+**Your voice. Your music. Your creative freedom.**
+
+Ditty is a local-first music creation studio within The Refrain and Verve N Veda.
+
+## DITTY-01 · First working studio
+
+The new `index.html`, `styles.css`, and `app.js` provide:
+- Import and play browser-supported audio files.
+- View a waveform, choose a start/end range, preview the selection.
+- Export selected audio as 16-bit PCM WAV or download the unmodified original.
+- Record from a microphone (HTTPS or localhost and permission required).
+- View links to the existing Refrain music apps and mentor public repositories.
+
+The recording and trim operations run locally inside the browser, without app-managed uploads or remote generation. **Audio exists only in session memory**; download it before closing. No cloud backup, autosave, AI enhancement, or speech-to-song generation is active.
+
+## Artist boundaries
+
+Moirai is the Music Mentor of The Refrain; Zelle specializes in visual art direction. Eiren's songwriting reflection role is distinct. Future AIPCore/CORE, PIDCore, and Creative Spark integration requires a verified authorized interface. No internal CORE or private credentials are copied into this public repository.
+
+Ditty-01 does not alter original imported audio. No voice cloning or vocal resynthesis is implemented.
+
+## Testing
+
+Open via GitHub Pages or localhost, import a WAV, inspect the waveform, set a trim range and export; use a secure browser context to test mic recording. Test desktop/mobile format compatibility and manually confirm no network calls from studio features.
+
+## Roadmap
+
+DITTY-02: multitrack editing, durable local project files, reversible effects, automated regression tests.
+DITTY-03: opt-in licensed instrumental generation with voice protection.
+DITTY-04: verified mentorship and ecosystem adapters.
+
+© 2026 Jennifer Kay Pearl. All rights reserved.
