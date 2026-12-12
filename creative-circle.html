@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Invite Eiren, Moirai, and Zelle into your songwriting planning workflow while keeping all artistic decisions yours.">
+<title>Ditty | Creative Circle</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="creative-circle.css"></head>
+<body><a class="skip" href="#circle">Skip to Creative Circle</a>
+<header class="site-header"><div class="brand"><span class="eyebrow">THE REFRAIN · DITTY</span><a href="index.html">Ditty Studio</a></div><nav aria-label="Main"><a href="index.html#studio">Recording</a><a href="creative-circle.html" aria-current="page">Creative Circle</a><a href="index.html#tools">Refrain Tools</a></nav></header>
+<main><section class="hero"><p class="eyebrow">DITTY · ARTIST-FIRST COLLABORATION</p><h1>CREATIVE CIRCLE</h1><p class="tagline">Your song. Your collaborators. Your choices.</p><p>Invite one or more mentors to plan your song's next creative step. Mentor AI conversations are not connected yet.</p></section>
+<section class="section" id="circle"><h2>Choose your creative collaborators</h2><p class="intro">You lead the circle. Each mentor has a distinct specialty and can contribute only when you invite them. This planning workspace prepares a clear handoff for future verified mentor connections.</p>
+<div class="grid three mentor-grid">
+<article class="panel"><h3>Eiren · Words</h3><p>Poetry, lyrics, symbolism, storytelling, rhyme, and reflective songwriting.</p><label class="check"><input id="invite-eiren" type="checkbox" checked> Invite Eiren</label></article>
+<article class="panel"><h3>Moirai · Music</h3><p>Melody, harmony, musical structure, instrumentation, and arrangement.</p><label class="check"><input id="invite-moirai" type="checkbox" checked> Invite Moirai</label></article>
+<article class="panel"><h3>Zelle · Visuals</h3><p>Cover art, visual identity, typography, video concepts, and creative presentation.</p><label class="check"><input id="invite-zelle" type="checkbox"> Invite Zelle</label></article>
+</div>
+<div class="panel compose"><h3>Describe your song</h3>
+<div class="form-layout"><label>Song title<input id="song-title" placeholder="Untitled song" maxlength="140" autocomplete="off"></label><label>Stage<select id="song-stage"><option>First idea</option><option>Writing lyrics</option><option>Musical arrangement</option><option>Recording and production</option><option>Visual presentation</option></select></label></div>
+<label for="song-intention">What would you like help exploring?</label><textarea id="song-intention" rows="5" placeholder="Describe your original idea, creative goal, or question for your selected mentors. Do not paste private recordings or sensitive personal information into public applications."></textarea>
+<div class="actions"><button id="prepare" type="button">Prepare creative handoff</button><button id="save" type="button" disabled>Download handoff</button><button id="copy" type="button" disabled>Copy handoff</button></div><p id="circle-status" role="status" aria-live="polite">No request has been prepared.</p>
+<label for="circle-result">Prepared artist-approved handoff</label><textarea id="circle-result" rows="12" readonly placeholder="Your requested collaboration plan will appear here."></textarea>
+<p class="note">This tool does not send content to a mentor, call an AI model, save to a server, or silently assign artistic authority. Downloads are plain text; no conversation or music is generated.</p>
+</div>
+<section class="promise"><h2>Artist authority and mentor boundaries</h2><p>Eiren, Moirai, and Zelle retain separate personalities and specialties. Every participation is opt-in. None can override your final artistic decisions, use your voice for training, publish your material, or create a recording without a separately authorized workflow.</p><p>Future CORE, Creative Spark, AIPCore and PIDCore connections require verified, consent-aware adapters. Until then, this page is a local prompt-and-handoff planner, not a live mentor conversation.</p></section></section></main>
+<footer>Ditty Creative Circle · <a href="index.html">Back to Ditty</a></footer><script src="creative-circle.js" defer></script></body></html>
