@@ -15,6 +15,10 @@ The new `index.html`, `styles.css`, and `app.js` provide:
 
 The recording and trim operations run locally inside the browser, without app-managed uploads or remote generation. **Audio exists only in session memory**; download it before closing. No cloud backup, autosave, AI enhancement, or speech-to-song generation is active.
 
+## DITTY-02 · Two-track arrangement (proposed PR)
+
+Open `multitrack.html` to import one vocal track and one instrumental track. Mix and preview them together, adjust independent volume/mute, and export a new stereo WAV using browser-native offline audio rendering. Both original files remain unmodified. Current limitations: both start at 0:00; no persisted project file, timeline offsets, or AI instrumental generation. Audio is kept in transient browser memory. Exports are limited to 20 minutes and may require substantial RAM for long tracks.
+
 ## Artist boundaries
 
 Moirai is the Music Mentor of The Refrain; Zelle specializes in visual art direction. Eiren's songwriting reflection role is distinct. Future AIPCore/CORE, PIDCore, and Creative Spark integration requires a verified authorized interface. No internal CORE or private credentials are copied into this public repository.
@@ -27,7 +31,7 @@ Open via GitHub Pages or localhost, import a WAV, inspect the waveform, set a tr
 
 ## Roadmap
 
-DITTY-02: multitrack editing, durable local project files, reversible effects, automated regression tests.
+DITTY-02: first two-track mixing increment implemented; durable project storage, advanced timeline and automated browser regression tests remain future work.
 DITTY-03: opt-in licensed instrumental generation with voice protection.
 DITTY-04: verified mentorship and ecosystem adapters.
 
