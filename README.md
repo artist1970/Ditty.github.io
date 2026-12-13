@@ -23,6 +23,10 @@ Open `multitrack.html` to import one vocal and one instrumental recording. Adjus
 
 The [Creative Circle](creative-circle.html) allows the artist to opt into Eiren (lyrics), Moirai (music) and/or Zelle (visuals) and prepare a downloadable local text handoff. **No live AI mentor conversation or remote integration is active**. See [integration boundaries](docs/creative-circle-integration.md).
 
+## DITTY-AI02 · Integration readiness panel
+
+The Creative Circle now includes an offline, evidence-based mentor readiness display for Eiren, Moirai, Zelle, Creative Spark, AIPCore, and PIDCore. This panel reads only a local static register; it makes **no network requests**, checks **no live service availability**, and sends **no artist content**. The entries record the results of [DITTY-AI01](docs/ditty-ai01-mentor-connectivity-audit.md), not active AI connections. The static contract checks may be run with `node --test tests/mentor-readiness.test.cjs`; browser QA and actual mentor authorization remain separate future gates.
+
 ## Artist boundaries
 
 Moirai is the Music Mentor of The Refrain; Zelle specializes in visual art direction. Eiren's songwriting reflection role is distinct. Future AIPCore/CORE, PIDCore, and Creative Spark integration requires a verified authorized interface. No internal CORE or private credentials are copied into this public repository.
