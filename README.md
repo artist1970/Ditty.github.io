@@ -19,6 +19,10 @@ The recording and trim operations run locally inside the browser, without app-ma
 
 Open `multitrack.html` to import one vocal and one instrumental recording. Adjust their individual levels, mute, preview and export a new stereo WAV using local browser audio rendering. Source files remain unmodified. Both tracks currently begin at 0:00; there are no timeline offsets, project persistence, or AI instrumental generation. WAV export is limited to 20 minutes and can use substantial memory.
 
+## DITTY-DEV01 · Portable projects and source protection
+
+[Multitrack](multitrack.html) now supports a downloaded `.ditty` JSON project that embeds the **unchanged original voice and instrumental files** alongside each track's gain/mute settings. On import, the original byte content is rechecked with SHA-256 before decoding. Project save/open is local only; a project is **not** an online backup. Limit: 32 MiB per source file, 48 MiB combined. The vocal source can be locked against accidental replacement; it remains mixable and can be muted. The artist can undo/redo volume and mute adjustments within the open session; these temporary undo steps are not stored in the downloaded project. Import replaces the entire loaded session, so download a project before opening another. Browser compatibility and real-audio round-trip testing remain required. No AI generation or source transformation is introduced.
+
 ## Creative Circle — artist-approved mentor planning
 
 The [Creative Circle](creative-circle.html) allows the artist to opt into Eiren (lyrics), Moirai (music) and/or Zelle (visuals) and prepare a downloadable local text handoff. **No live AI mentor conversation or remote integration is active**. See [integration boundaries](docs/creative-circle-integration.md).
