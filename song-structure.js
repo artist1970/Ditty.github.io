@@ -28,7 +28,7 @@ function render(){
  function btn(label,action,disabled=false){const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;b.addEventListener("click",action);buttons.append(b)}
  btn("Up",()=>{plan=model.move(plan,i,-1);render();dirty=true;status("Section moved up.")},i===0);
  btn("Down",()=>{plan=model.move(plan,i,1);render();dirty=true;status("Section moved down.")},i===plan.sections.length-1);
- btn("Duplicate",()=>{if(plan.sections.length>=model.MAX_SECTIONS){status("Maximum of 48 sections.");return}const added=model.add(plan,s.type);const copy=added.sections.pop();copy.label=s.label+" copy";copy.bars=s.bars;copy.notes=s.notes;added.sections.splice(i+1,0,copy);plan=added;render();dirty=true;status("Section duplicated.")});
+ btn("Duplicate",()=>{if(plan.sections.length>=model.MAX_SECTIONS){status("Maximum of 48 sections.");return}const added=model.add(plan,s.type);const copy=added.sections.pop();copy.label=(s.label+" copy").slice(0,80);copy.bars=s.bars;copy.notes=s.notes;added.sections.splice(i+1,0,copy);plan=added;render();dirty=true;status("Section duplicated.")});
  btn("Remove",()=>{plan.sections.splice(i,1);render();dirty=true;status("Section removed.")});
  card.append(type,name,bars,notes,buttons);area.append(card)
  });
