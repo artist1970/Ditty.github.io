@@ -150,7 +150,7 @@ function fmt(s){s=Math.max(0,s);return `${String(Math.floor(s/60)).padStart(2,"0
 function dur(){return buffer?buffer.duration:0}
 function cloneBuffer(b){const a=audio(),c=a.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let i=0;i<b.numberOfChannels;i++)c.copyToChannel(b.getChannelData(i),i);return c}
 function pushHistory(){if(!buffer)return;history.push(cloneBuffer(buffer));if(history.length>8)history.shift();future=[]}
-function setBuffer(b,label){stop();buffer=b;name=label||name||"Untitled sample";selection={start:0,end:b.duration};regions=[];history=[];future=[];updateInfo();draw();$("#rename").value=name;$("#status").textContent="● SAMPLE LOADED"}
+function setBuffer(b,label){stop();lastActiveTarget=null;buffer=b;name=label||name||"Untitled sample";selection={start:0,end:b.duration};regions=[];history=[];future=[];updateInfo();draw();$("#rename").value=name;$("#status").textContent="● SAMPLE LOADED"}
 function selectedRange(){if(!buffer)return null;const s=selection?clamp(selection.start,0,dur()):0,e=selection?clamp(selection.end,s,dur()):dur();return {start:s,end:e}}
 function draw(){const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle="#141612";ctx.fillRect(0,0,w,h);if(!buffer){ctx.fillStyle="#aaa99e";ctx.font="18px system-ui";ctx.fillText("Import an audio file to begin editing",24,110);return}
  const ch=buffer.getChannelData(0),visible=dur()/zoom,start=Math.min(viewStart,Math.max(0,dur()-visible)),end=start+visible,from=Math.floor(start*buffer.sampleRate),to=Math.min(ch.length,Math.ceil(end*buffer.sampleRate)),mid=h/2;
