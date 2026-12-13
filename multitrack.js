@@ -114,9 +114,9 @@ $("synth-render").addEventListener("click",async()=>{
  if(synthBusy||projectBusy||!attachedComposition)return;
  synthBusy=true;$("synth-render").disabled=true;$("synth-info").textContent="Rendering editable notes locally. Original audio will remain untouched.";
  try{
-  const rendered=await window.DittyCompositionRenderer.render(attachedComposition);
+  const rendered=await window.DittyCompositionRenderer.render(attachedComposition,{useHarmonySamples:$("synth-harmony-samples").checked});
   stop();tracks.synth={file:null,buffer:rendered};
-  $("synth-info").textContent="Synth arrangement rendered: "+format(rendered.duration)+" · "+rendered.numberOfChannels+" channels. Mix and export with the original tracks.";
+  $("synth-info").textContent=($("synth-harmony-samples").checked?"Harmony sample-enabled render (local fallback where unavailable). ":"Local synthesis render. ")+"Synth arrangement: "+format(rendered.duration)+" · "+rendered.numberOfChannels+" channels. Mix and export with the original tracks.";
   refresh();window.DittyPlaybackMap?.reset();window.DittyPlaybackMap?.render(attachedStructure,duration());
  }catch(e){$("synth-info").textContent="Synth render failed: "+e.message+". Existing layer remains unchanged."}
  finally{synthBusy=false;showComposition()}
