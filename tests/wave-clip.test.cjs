@@ -20,7 +20,7 @@ test("two split halves preserve complete audio without modifying source",async()
  const source=buffer();
  const left=wavRange(source,0,.5),right=wavRange(source,.5,1);
  assert.equal(left.size+right.size-88,source.length*source.numberOfChannels*2);
- assert.deepEqual([...source.getChannelData(0)],[0,.5,-.5,1,-1,0,.25,-.25,0,.1]);
+ assert.deepEqual(source.getChannelData(0),Float32Array.from([0,.5,-.5,1,-1,0,.25,-.25,0,.1]));
 });
 test("invalid selection or unsupported channels reject before encoding",()=>{
  const b=buffer();
