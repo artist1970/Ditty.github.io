@@ -41,6 +41,12 @@ The [Song Structure Studio](song-structure.html) now includes an accessible hori
 
 The visualization is **not** a waveform, a synchronized playhead, an AI-generated arrangement, or an audio editor. Clicking a section navigates to its text editor; it cannot modify a recording. The existing `.ditty-structure` schema and unified `.ditty` project files are unchanged. Readable source-level tests cover section span calculations and the non-destructive model; visual, keyboard and browser interaction verification remain outstanding.
 
+## DITTY-DEV05 · Proportional playback song map
+
+[Multitrack Studio](multitrack.html) now displays attached song-structure sections as clickable proportional blocks along the loaded audio duration. A simple marker highlights which **estimated** section corresponds to the existing playback position. Clicking a section seeks the existing local playback slider; this pauses playback if it was active, following the current transport rules.
+
+**This is a proportional projection, not beat tracking.** Ditty scales the plan's bars over the longest loaded track, regardless of actual musical timing, silence, tempo changes, or vocal phrasing. It never analyzes, replaces, moves, edits or synchronizes audio to bar boundaries. The original files, the `.ditty` schema, lock settings and artist notes are untouched; mapping happens entirely in memory. Tests cover bar-to-duration calculations; live browser QA remains outstanding.
+
 ## Creative Circle — artist-approved mentor planning
 
 The [Creative Circle](creative-circle.html) allows the artist to opt into Eiren (lyrics), Moirai (music) and/or Zelle (visuals) and prepare a downloadable local text handoff. **No live AI mentor conversation or remote integration is active**. See [integration boundaries](docs/creative-circle-integration.md).
