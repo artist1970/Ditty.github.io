@@ -116,13 +116,13 @@ header{height:auto;min-height:64px;flex-wrap:wrap;padding-top:12px;padding-botto
 </section>
 <section id="page-export" class="page" hidden>
  <div class="page-head"><div><div class="eyebrow">Keep what you make</div><h1>Export & project library</h1><div class="sub">Save a portable project file or render a WAV mix from the built-in instruments.</div></div></div>
- <div class="grid"><div class="span-6 panel"><h3>Project file</h3><p class="tiny muted">A JSON project file stores arrangement, patterns, settings and take snapshots. Imported audio sample binaries are not embedded in this first version.</p><div class="row"><button id="downloadProject" class="primary">Download project JSON</button><label for="loadProject" style="border:1px solid var(--line);border-radius:7px;padding:8px 11px;cursor:pointer">Import project</label><input type="file" id="loadProject" accept=".json,application/json" hidden></div></div><div class="span-6 panel"><h3>Audio export</h3><p class="tiny muted">Render the current pattern arrangement as a stereo WAV file using browser synthesis.</p><div class="row"><button id="exportWav" class="primary">Render WAV mix</button><span class="tiny muted" id="exportStatus"></span></div></div><div class="span-12 panel"><h3>Local project library</h3><div id="projectLibrary" class="muted tiny">Your current project is stored in this browser when you save.</div></div></div>
+ <div class="panel"><h3>Unified Ditty Project Bridge</h3><p class="muted">Save an editable composition file and attach it in Multitrack alongside your original vocal and instrumental. You can also open a unified .ditty audio project here to restore its editable composition without touching its source audio.</p><div class="row"><button id="downloadComposition" class="primary" type="button">Download editable composition</button><label for="loadUnifiedProject" class="file-action" style="border:1px solid var(--gold);border-radius:7px;padding:10px 14px;cursor:pointer">Open .ditty composition</label><input type="file" id="loadUnifiedProject" accept=".ditty,application/json" hidden><a class="suite-link" href="multitrack.html">Open Multitrack &amp; protected audio</a></div><p id="compositionBridgeStatus" class="muted" role="status">The audio project includes protected source recordings. Composition patterns are stored as editable data; synthesized WAV must be rendered separately for audible mixing.</p></div><div class="grid"><div class="span-6 panel"><h3>Project file</h3><p class="tiny muted">A JSON project file stores arrangement, patterns, settings and take snapshots. Imported audio sample binaries are not embedded in this first version.</p><div class="row"><button id="downloadProject" class="primary">Download project JSON</button><label for="loadProject" style="border:1px solid var(--line);border-radius:7px;padding:8px 11px;cursor:pointer">Import project</label><input type="file" id="loadProject" accept=".json,application/json" hidden></div></div><div class="span-6 panel"><h3>Audio export</h3><p class="tiny muted">Render the current pattern arrangement as a stereo WAV file using browser synthesis.</p><div class="row"><button id="exportWav" class="primary">Render WAV mix</button><span class="tiny muted" id="exportStatus"></span></div></div><div class="span-12 panel"><h3>Local project library</h3><div id="projectLibrary" class="muted tiny">Your current project is stored in this browser when you save.</div></div></div>
 </section>
 <footer>DITTY · A local-first creative instrument · Your ideas belong to you · <a href="index.html">Back to Studio Dashboard</a><p>Independent browser-synth composition prototype. JSON snapshots do not embed imported audio samples; use the source-preserving Multitrack Studio for .ditty audio archives. No generative AI service is connected.</p></footer>
 </main>
 </div>
 <div id="toast" class="toast"></div>
-<script>
+<script src="sovereign-composition-model.js"></script><script src="song-structure-model.js"></script><script src="ditty-project.js"></script><script>
 (() => {
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -155,23 +155,7 @@ function renderAll(){project.tempo=clamp(+$("#tempo").value||project.tempo,40,22
 function showPage(name){$$(".page").forEach(p=>p.hidden=p.id!=="page-"+name);$$(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===name));if(name==="compose")renderGrid();if(name==="mix")renderMixer();if(name==="takes")renderTakes()}
 function saveLocal(){try{localStorage.setItem(STORE,JSON.stringify(project));$("#saveStatus").textContent="● SAVED LOCALLY";toast("Project saved in this browser")}catch(e){toast("Could not save locally. Export a project file instead.")}}
 function snapshot(name){if(project.takes.length>=20){toast("Maximum 20 take snapshots; export a project before continuing.");return}const snap=JSON.parse(JSON.stringify({...project,takes:[]}));project.takes.push({name:name||"Take "+(project.takes.length+1),created:new Date().toISOString(),snapshot:snap});renderTakes();toast("Take saved")}
-function validateProject(p){
- if(!p||typeof p!=="object"||typeof p.name!=="string"||p.name.length>140||!Number.isFinite(p.tempo)||p.tempo<40||p.tempo>220||!["4/4","3/4","6/8"].includes(p.meter)||!NOTE_NAMES.includes(p.key)||!Number.isFinite(p.master)||p.master<0||p.master>1)throw Error("Invalid project settings");
- if(!Array.isArray(p.sections)||p.sections.length<1||p.sections.length>48||!Array.isArray(p.tracks)||p.tracks.length<1||p.tracks.length>24)throw Error("Invalid project sections or tracks");
- const safeId=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,40}$/.test(x);
- const sectionIds=new Set(),trackIds=new Set();
- for(const sec of p.sections){if(!sec||!safeId(sec.id)||sectionIds.has(sec.id)||typeof sec.name!=="string"||sec.name.length>80||!Number.isInteger(sec.bars)||sec.bars<1||sec.bars>128)throw Error("Invalid section");sectionIds.add(sec.id)}
- for(const t of p.tracks){
-  if(!t||!safeId(t.id)||trackIds.has(t.id)||typeof t.name!=="string"||t.name.length>80||!["piano","synth","bass","pluck","drum","strings"].includes(t.sound)||!Number.isFinite(t.volume)||t.volume<0||t.volume>1||!Number.isFinite(t.pan)||t.pan< -1||t.pan>1||typeof t.muted!=="boolean"||typeof t.solo!=="boolean"||!t.patterns||typeof t.patterns!=="object"||Array.isArray(t.patterns))throw Error("Invalid instrument track");
-  trackIds.add(t.id);
-  for(const [sid,pat] of Object.entries(t.patterns)){
-   if(!sectionIds.has(sid)||!pat||!Array.isArray(pat.notes)||pat.notes.length>512||![8,16].includes(pat.steps))throw Error("Invalid pattern");
-   for(const n of pat.notes){if(!n||!Number.isInteger(n.step)||n.step<0||n.step>15||!Number.isInteger(n.midi)||n.midi<24||n.midi>108||!Number.isFinite(n.len)||n.len<=0||n.len>16||!Number.isFinite(n.vel)||n.vel<0||n.vel>1)throw Error("Invalid note")}
-  }
- }
- if(!Array.isArray(p.takes)||p.takes.length>20||p.takes.some(t=>!t||typeof t.name!=="string"||t.name.length>100||typeof t.created!=="string"||!t.snapshot||typeof t.snapshot!=="object"))throw Error("Invalid take library");
- return p;
-}
+function validateProject(p){return window.DittyCompositionModel.toLegacy(p)}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
 function download(name,data,type){const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -207,6 +191,20 @@ $("#reverb").oninput=e=>{if(reverbWet)reverbWet.gain.value=+e.target.value};$("#
 $("#testCustom").onclick=()=>noteOn(440,.5,"custom",.6);
 $("#generateIdeas").onclick=()=>{const prompt=$("#assistantPrompt").value.toLowerCase(),mood=$("#mood").value,style=$("#style").value;const bpm=mood==="energetic"?124:mood==="calm"?76:mood==="cinematic"?92:108;const suggestions={hopeful:"Try a major-key progression, a gentle rising melody and warm sustained harmony.",melancholy:"Try a minor-key motif, spacious piano voicings and restrained percussion.",playful:"Use short melodic phrases, syncopated accents and bright plucked sounds.",cinematic:"Build slowly with low pulses, wide string-like layers and a clear melodic theme.",calm:"Leave space between notes, use soft attacks and a relaxed pulse.",energetic:"Use a strong kick pattern, repeating bass ostinato and a memorable hook."};$("#assistantOutput").textContent=`${style} direction · ${bpm} BPM starting point. ${suggestions[mood]} ${prompt?"Your note: "+$("#assistantPrompt").value:"Add a few words about the scene or emotion to guide your next pass."}`;project.tempo=bpm;$("#tempo").value=bpm;$("#tempoRead").textContent=bpm+" BPM"};
 $("#makeProgression").onclick=makeProgression;$("#downloadProject").onclick=()=>download(project.name.replace(/[^a-z0-9]+/gi,"_")+".ditty.json",JSON.stringify(project,null,2),"application/json");
+$("#downloadComposition").onclick=()=>{
+ try{const verified=window.DittyCompositionModel.validate(project);download((project.name||"composition").replace(/[^a-z0-9]+/gi,"_")+".ditty-composition",JSON.stringify(verified,null,2),"application/json");$("#compositionBridgeStatus").textContent="Editable composition downloaded. Attach this file in Multitrack and import the rendered WAV as the Instrumental Track."}catch(e){$("#compositionBridgeStatus").textContent="Export rejected: "+e.message}
+};
+$("#loadUnifiedProject").onchange=async e=>{
+ const file=e.target.files?.[0];e.target.value="";if(!file)return;
+ if(file.size>Math.ceil(window.DittyProjectCodec.MAX_TOTAL_BYTES*4/3)+window.DittyProjectCodec.MAX_STRUCTURE_CHARS+window.DittyProjectCodec.MAX_COMPOSITION_CHARS+10000){$("#compositionBridgeStatus").textContent="Project file exceeds the protected import limit.";return}
+ try{
+  const unified=await window.DittyProjectCodec.decode(await file.text());
+  if(!unified.composition)throw Error("This .ditty project has no attached editable composition.");
+  if(!confirm("Import the attached composition and replace the current synthesizer patterns? Save your work first."))return;
+  project=validateProject(unified.composition);selectedSection=project.sections[0].id;selectedTrack=project.tracks[0].id;renderAll();saveLocal();
+  $("#compositionBridgeStatus").textContent="Editable composition loaded. Original audio was verified but remains in its protected Multitrack workspace."
+ }catch(err){$("#compositionBridgeStatus").textContent="Could not import attached composition: "+err.message}
+};
 $("#loadProject").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(f.size>250000){toast("Project JSON exceeds 250 KB limit");return}const r=new FileReader();r.onload=()=>{try{const p=JSON.parse(r.result);project=validateProject(p);selectedSection=project.sections[0].id;selectedTrack=project.tracks[0].id;renderAll();saveLocal();toast("Project imported")}catch(err){toast("Could not import project: "+err.message)}};r.readAsText(f)};
 $("#exportWav").onclick=exportWav;
 $("#oscType").onchange=()=>{};$("#attack").oninput=()=>{};$("#release").oninput=()=>{};$("#filter").oninput=()=>{};
