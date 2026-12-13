@@ -29,7 +29,7 @@ async function operation(mode,key,record){
 }
 const get=key=>operation("readonly",key);
 const set=(key,value)=>operation("readwrite",key,{key,...value});
-function signal(){try{root.dispatchEvent(new CustomEvent(CHANGE));if(root.BroadcastChannel){const channel=new BroadcastChannel(CHANGE);channel.postMessage({updated:true});channel.close()}}catch{}}
+function signal(kind="project"){try{root.dispatchEvent(new CustomEvent(CHANGE,{detail:{kind}}));if(root.BroadcastChannel){const channel=new BroadcastChannel(CHANGE);channel.postMessage({kind,updated:true});channel.close()}}catch{}}
 function limitedText(value){if(typeof value!=="string"||value.length>MAX_CHARS)throw Error("Project exceeds local session limit.");return value}
 async function saveProjectText(text){
  limitedText(text);
@@ -45,22 +45,27 @@ async function saveTarget(kind,start,end){
  const project=await loadProject();if(!project)throw Error("Choose a song first.");
  const validated=await root.DittyProjectCodec.decode(project.text);
  if(!validated.tracks[kind].file)throw Error("The selected recording is missing.");
- await set("target",{kind,start,end,revision:project.revision,updatedAt:Date.now()});signal()
+ await set("target",{kind,start,end,revision:project.revision,updatedAt:Date.now()});signal("target")
 }
 async function loadTarget(){const [target,project]=await Promise.all([get("target"),loadProject()]);return target&&project&&target.revision===project.revision?target:null}
 async function saveClip({name,blob,kind,start,end}){
  if(!(blob instanceof Blob)||!blob.size||blob.size>MAX_CLIP)throw Error("Edited WAV clip exceeds 32 MiB storage limit.");
  const current=await loadProject();if(!current)throw Error("No current song selected.");
+ const existing=await listClips();if(existing.length>=20)throw Error("Current song has 20 derived clips. Delete an old clip before saving another.");
  const id="clip-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
  await set(id,{name:String(name||"Edited passage").slice(0,140),blob,kind:kind||"edited",start:Number(start)||0,end:Number(end)||0,projectRevision:current.revision,createdAt:new Date().toISOString()});
- signal();return id;
+ signal("clip");return id;
 }
 async function listClips(){
  const db=await open();return new Promise((resolve,reject)=>{
   const tx=db.transaction(STORE,"readonly"),q=tx.objectStore(STORE).getAll();
-  q.onsuccess=()=>resolve((q.result||[]).filter(v=>v.key.startsWith("clip-")).map(({key,name,blob,kind,createdAt,start,end,projectRevision})=>({key,name,blob,kind,createdAt,start,end,projectRevision})).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,36));
+  q.onsuccess=()=>resolve((q.result||[]).filter(v=>v.key.startsWith("clip-")).map(({key,name,blob,kind,createdAt,start,end,projectRevision})=>({key,name,blob,kind,createdAt,start,end,projectRevision})).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,20));
   q.onerror=()=>reject(q.error);
  });
+}
+async function removeClip(key){
+ if(typeof key!=="string"||!/^clip-[a-z0-9-]{6,80}$/.test(key))throw Error("Invalid clip ID.");
+ await operation("readwrite",key,null);signal("clip");
 }
 async function publishComposition(input){
  const current=await loadProject();if(!current)return false;
@@ -78,7 +83,7 @@ function onChange(fn){
  if(bc)bc.onmessage=fn;
  return ()=>{root.removeEventListener(CHANGE,fn);bc?.close()};
 }
-const api=Object.freeze({DB,MAX_CHARS,MAX_CLIP,open,loadProject,saveProjectText,clearProject,saveTarget,loadTarget,saveClip,listClips,publishComposition,onChange});
+const api=Object.freeze({DB,MAX_CHARS,MAX_CLIP,open,loadProject,saveProjectText,clearProject,saveTarget,loadTarget,saveClip,listClips,removeClip,publishComposition,onChange});
 root.DittyActiveSong=api;
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
