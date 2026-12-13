@@ -1,7 +1,8 @@
 /* DITTY-CORE01 — validated, bounded local composition metadata. */
 (function(root){"use strict";
 const SCHEMA="ditty-composition-v1",MAX_CHARS=250000;
-const sounds=new Set(["piano","synth","bass","pluck","drum","strings"]);
+const harmony=root.DittyHarmonyInstruments||(typeof require==="function"?require("./harmony-instruments.js"):null);
+const sounds=new Set(["piano","synth","bass","pluck","drum","strings",...(harmony?.KEYS||[])]);
 function fail(message){throw Error(message)}
 function validId(id){return typeof id==="string"&&/^[A-Za-z0-9_-]{1,40}$/.test(id)}
 function range(value,min,max){return typeof value==="number"&&Number.isFinite(value)&&value>=min&&value<=max}
