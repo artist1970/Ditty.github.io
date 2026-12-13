@@ -26,7 +26,7 @@ test("both legacy and 21 Harmony sounds remain valid in editable projects",()=>{
 });
 test("portable Ditty project preserves Harmony timbre names without changing source files",async()=>{
  const file=new File([new Uint8Array([21,22,23])],"voice.wav",{type:"audio/wav"});
- const archive=await codec.encode({title:"Harmony project",composition:project("hh-vi"==="hh-vi"?"hh-vibraphone":"hh-grand"),tracks:{voice:{file,gain:100,mute:false},music:{file:null,gain:100,mute:false}}});
+ const archive=await codec.encode({title:"Harmony project",composition:project("hh-vibraphone"),tracks:{voice:{file,gain:100,mute:false},music:{file:null,gain:100,mute:false}}});
  const restored=await codec.decode(archive);
  assert.equal(restored.composition.project.tracks[0].sound,"hh-vibraphone");
  assert.deepEqual(Array.from(new Uint8Array(await restored.tracks.voice.file.arrayBuffer())),[21,22,23]);
