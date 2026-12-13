@@ -27,6 +27,7 @@ html.embedded .head h1{font-family:Georgia,serif}
 html.embedded .head{gap:16px;flex-wrap:wrap}
 html.embedded .wavebox canvas{height:190px}
 @media(max-width:700px){html.embedded main{padding:5px}html.embedded .head{display:block}}
+.lab-embedded-tools{display:none}html.embedded .lab-embedded-tools{display:flex}
 </style>
 <script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("embedded");</script>
 </head>
@@ -45,7 +46,7 @@ html.embedded .wavebox canvas{height:190px}
  <p class="help" style="padding:10px">Audio is decoded and processed in this browser. Nothing is uploaded. Save samples to this browser's local library or export files to keep them.</p>
 </aside>
 <main>
- <section class="head"><div><div class="eyebrow">Bring your own sounds · Edit without losing the source</div><h1>Samples & sound design</h1><div class="sub">A local sample editor for trimming, shaping, slicing, processing and organizing audio.</div></div><div class="toolbar"><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="exportWav" class="primary">Export edited WAV</button></div></section>
+ <section class="head"><div><div class="eyebrow">Bring your own sounds · Edit without losing the source</div><h1>Samples & sound design</h1><div class="sub">A local sample editor for trimming, shaping, slicing, processing and organizing audio.</div></div><div class="toolbar"><div class="lab-embedded-tools actions"><button type="button" id="sampleImportEmbedded" class="primary">＋ Import audio</button><button type="button" id="saveLibraryEmbedded">Save to library</button></div><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="exportWav" class="primary">Export edited WAV</button></div></section>
 
  <section class="panel" id="editor">
   <div class="row" style="justify-content:space-between"><h2 style="margin:0">Sample editor</h2><span class="pill" id="fileInfo">No sample loaded</span></div>
@@ -141,7 +142,8 @@ html.embedded .wavebox canvas{height:190px}
 const $=s=>document.querySelector(s),canvas=$("#wave"),ctx=canvas.getContext("2d");
 let ac=null,buffer=null,original=null,name="",fileBlob=null,source=null,playTimer=null,loopOn=false,selection=null,zoom=1,viewStart=0,regions=[],history=[],future=[],drag=null,db=null,recordDest=null,mediaRec=null,recChunks=[];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3000)};
+const esc=s=>String(s).replace(/[&<>"\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","\x27":"&#39;"}[c]));
+ const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3000)};
 function audio(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A){toast("Web Audio is not supported in this browser.");return null}ac=new A}if(ac.state==="suspended")ac.resume();return ac}
 function fmt(s){s=Math.max(0,s);return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(Math.floor(s%60)).padStart(2,"0")}.${String(Math.floor(s%1*1000)).padStart(3,"0")}`}
 function dur(){return buffer?buffer.duration:0}
@@ -203,9 +205,15 @@ function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open
 async function saveLibrary(){if(!buffer)return toast("Import a sample first.");try{await openDB();const wav=wavBlob(buffer);const item={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,blob:wav,created:new Date().toISOString(),duration:dur(),sampleRate:buffer.sampleRate,channels:buffer.numberOfChannels};await new Promise((res,rej)=>{const tx=db.transaction("samples","readwrite");tx.objectStore("samples").put(item);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});renderLibrary();toast("Saved to local sample library")}catch(e){toast("Could not save library item: "+e.message)}}
 function wavBlob(b){const channels=b.numberOfChannels,len=b.length,ab=new ArrayBuffer(44+len*channels*2),v=new DataView(ab),write=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};write(0,"RIFF");v.setUint32(4,36+len*channels*2,true);write(8,"WAVE");write(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);v.setUint32(24,b.sampleRate,true);v.setUint32(28,b.sampleRate*channels*2,true);v.setUint16(32,channels*2,true);v.setUint16(34,16,true);write(36,"data");v.setUint32(40,len*channels*2,true);let o=44;for(let i=0;i<len;i++)for(let c=0;c<channels;c++){const x=clamp(b.getChannelData(c)[i],-1,1);v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}return new Blob([ab],{type:"audio/wav"})}
 async function renderLibrary(){try{await openDB();const items=await new Promise((res,rej)=>{const tx=db.transaction("samples","readonly"),q=tx.objectStore("samples").getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});$("#library").innerHTML=items.map(x=>`<div class="libitem"><div class="libname"><b>${x.name.replace(/[&<>"]/g,"")}</b><small>${fmt(x.duration)} · ${x.sampleRate} Hz · ${new Date(x.created).toLocaleDateString()}</small></div><div class="toolbar"><button data-load="${x.id}">Load</button><button data-download="${x.id}">Download</button><button data-remove="${x.id}" class="danger">Delete</button></div></div>`).join("")||'<p class="muted">No saved samples yet.</p>';for(const b of document.querySelectorAll("[data-load]"))b.onclick=async()=>{const x=items.find(z=>z.id===b.dataset.load);setBuffer(await audio().decodeAudioData(await x.blob.arrayBuffer()),x.name);toast("Loaded from local library")};for(const b of document.querySelectorAll("[data-download]"))b.onclick=()=>{const x=items.find(z=>z.id===b.dataset.download);download(x.name.replace(/\.[^.]+$/,"")+".wav",x.blob)};for(const b of document.querySelectorAll("[data-remove]"))b.onclick=async()=>{const tx=db.transaction("samples","readwrite");tx.objectStore("samples").delete(b.dataset.remove);tx.oncomplete=renderLibrary}}catch(e){$("#library").innerHTML='<p class="muted">IndexedDB is unavailable in this browser.</p>'}}
+$("#sampleImportEmbedded").onclick=()=>$("#files").click();$("#saveLibraryEmbedded").onclick=saveLibrary;
 $("#saveLibrary").onclick=saveLibrary;$("#refreshLibrary").onclick=renderLibrary;$("#clearLibrary").onclick=async()=>{if(!confirm("Delete every saved sample from this browser's Ditty library?"))return;await openDB();const tx=db.transaction("samples","readwrite");tx.objectStore("samples").clear();tx.oncomplete=renderLibrary};
 canvas.addEventListener("dblclick",()=>{if(selection)play(false)});
 $("#status").title="Local browser processing. No upload service is connected.";
+if(window.parent!==window){
+ const notify=()=>window.parent.postMessage({type:"ditty-samples-lab-height",height:Math.min(5000,Math.max(650,Math.ceil(document.querySelector("main").scrollHeight+32)))},location.origin);
+ if(typeof ResizeObserver==="function")new ResizeObserver(notify).observe(document.querySelector("main"));
+ window.addEventListener("load",notify);requestAnimationFrame(notify);
+}
 draw();renderLibrary();
 })();
 </script>
