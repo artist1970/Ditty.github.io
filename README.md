@@ -4,9 +4,17 @@
 
 Ditty is a local-first music creation studio within The Refrain and Verve N Veda.
 
+## DITTY-UI02 · Sovereign dashboard front door
+
+The `index.html` landing page has been redesigned using the **artist-supplied Sovereign Music Studio HTML** as its visual and information-architecture reference. It uses the dark charcoal/gold palette, top header, left navigation, full-width studio overview, arrangement/track preview, composition instruments, sound, mixing, mentor and project-library sections. Body and controls have been raised to at least 16px for readability.
+
+**Important distinction:** the supplied file contains an independent, experimental single-page sequencer and JSON/localStorage project model that are **not equivalent** to Ditty's source-preserving `.ditty` codec. This initial UI upgrade adapts the supplied *landing-page design and navigation*, rather than grafting its separate synthesis/recording engine over the approved existing studio. All preview track blocks on the landing page are explicitly illustrative; they do not claim to be a live timeline. Navigation opens the currently functioning Ditty applications.
+
+The previous `index.html` is preserved byte-for-byte as [Original Studio](original-studio.html), retaining its `app.js` recording, trimming, waveform and export controls. The existing [Multitrack](multitrack.html), [Song Structure](song-structure.html), and [Creative Circle](creative-circle.html) continue unchanged. The new dashboard contains no external AI inference call or invisible upload; further integration of prototype sequencer, samples, takes, and mastering would require separate, tested increments.
+
 ## DITTY-01 · First working studio
 
-The new `index.html`, `styles.css`, and `app.js` provide:
+The preserved `original-studio.html`, `styles.css`, and `app.js` provide:
 - Import and play browser-supported audio files.
 - View a waveform, choose a start/end range, preview the selection.
 - Export selected audio as 16-bit PCM WAV or download the unmodified original.
