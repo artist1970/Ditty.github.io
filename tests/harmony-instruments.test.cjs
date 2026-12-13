@@ -20,7 +20,7 @@ test("sharp pitches use the same flat sample filenames as Harmony Haven",()=>{
 test("both legacy and 21 Harmony sounds remain valid in editable projects",()=>{
  for(const sound of ["piano","synth","bass","pluck","drum","strings",...harmony.KEYS]){
   const result=model.validate(project(sound));assert.equal(result.project.tracks[0].sound,sound);
-  const events=renderer.sequence(result);assert.equal(events[0].sound,sound);
+  const events=renderer.sequence(result);assert.equal(events.events[0].sound,sound);
  }
  assert.throws(()=>model.validate(project("random-brand-preset")),/Invalid composition instrument/);
 });
