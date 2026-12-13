@@ -8,9 +8,9 @@ Ditty is a local-first music creation studio within The Refrain and Verve N Veda
 
 The `index.html` landing page has been redesigned using the **artist-supplied Sovereign Music Studio HTML** as its visual and information-architecture reference. It uses the dark charcoal/gold palette, top header, left navigation, full-width studio overview, arrangement/track preview, composition instruments, sound, mixing, mentor and project-library sections. Body and controls have been raised to at least 16px for readability.
 
-**Important distinction:** the supplied file contains an independent, experimental single-page sequencer and JSON/localStorage project model that are **not equivalent** to Ditty's source-preserving `.ditty` codec. This initial UI upgrade adapts the supplied *landing-page design and navigation*, rather than grafting its separate synthesis/recording engine over the approved existing studio. All preview track blocks on the landing page are explicitly illustrative; they do not claim to be a live timeline. Navigation opens the currently functioning Ditty applications.
+**Important distinction:** the supplied file contains an independent, experimental single-page sequencer and JSON/localStorage project model that are **not equivalent** to Ditty's source-preserving `.ditty` codec. The earlier UI02 increment adapted the landing-page design while keeping its synthesizer as a distinct workspace. **CORE01 now links the two systems through a validated editable-composition bridge and a generated third mixer layer.** Dashboard track blocks remain illustrative, not a live audio timeline.
 
-The previous `index.html` is preserved byte-for-byte as [Original Studio](original-studio.html), retaining its `app.js` recording, trimming, waveform and export controls. The existing [Multitrack](multitrack.html), [Song Structure](song-structure.html), and [Creative Circle](creative-circle.html) continue unchanged. The new dashboard contains no external AI inference call or invisible upload. The independent Sovereign Composer uses local browser audio and may store its JSON composition in browser localStorage; it does not upload data. Integrating these tools directly into the canonical `.ditty` project format, original vocal protection, or verified audio engine requires subsequent regression-tested increments.
+The previous `index.html` is preserved byte-for-byte as [Original Studio](original-studio.html), retaining its `app.js` recording, trimming, waveform and export controls. The existing [Multitrack](multitrack.html), [Song Structure](song-structure.html), and [Creative Circle](creative-circle.html) continue unchanged. The new dashboard contains no external AI inference call or invisible upload. The independent Sovereign Composer uses local browser audio and may store its JSON composition in browser localStorage; it does not upload data. CORE01 introduces that bridge without replacing the protected original-audio engine. Further waveform clip editing, time-stretching, shared sample storage and live generative mentorship require separate verification.
 
 ## DITTY-CORE01 · Shared audio and composition project (integration pilot)
 
@@ -40,7 +40,7 @@ The recording and trim operations run locally inside the browser, without app-ma
 
 ## DITTY-02 · Two-track arrangement
 
-Open `multitrack.html` to import one vocal and one instrumental recording. Adjust their individual levels, mute, preview and export a new stereo WAV using local browser audio rendering. Source files remain unmodified. Both tracks currently begin at 0:00; there are no timeline offsets, project persistence, or AI instrumental generation. WAV export is limited to 20 minutes and can use substantial memory.
+Open `multitrack.html` to import one vocal and one instrumental recording. Adjust their individual levels, mute, preview and export a new stereo WAV using local browser audio rendering. Source files remain unmodified. The two original-audio tracks begin at 0:00; CORE01 can now add a third locally synthesized layer. Audio projects can be saved and reopened, but there are no timeline offsets or remote AI instrumental generation. WAV export is limited to 20 minutes and can use substantial memory.
 
 ## DITTY-DEV01 · Portable projects and source protection
 
@@ -48,7 +48,7 @@ Open `multitrack.html` to import one vocal and one instrumental recording. Adjus
 
 ## DITTY-DEV02 · Song Structure Studio
 
-[Song Structure Studio](song-structure.html) is a **local planning workspace** for intros, verses, choruses, bridges, solos, instrumental breaks, and outros. Each section has a type, name, bar count and creative notes. Sections can be moved, duplicated, added and removed without touching any audio. Artists may manually download and reopen a versioned `.ditty-structure` JSON plan. Duration is only a basic musical estimate. This separate structure file is **not** automatically embedded in the audio `.ditty` project and does not edit, move, or generate audio clips. No autosave or AI generation is implemented. Run source-level tests with `node --test tests/song-structure.test.cjs`; browser QA is still required.
+[Song Structure Studio](song-structure.html) is a **local planning workspace** for intros, verses, choruses, bridges, solos, instrumental breaks, and outros. Each section has a type, name, bar count and creative notes. Sections can be moved, duplicated, added and removed without touching any audio. Artists may manually download and reopen a versioned `.ditty-structure` JSON plan. Duration is only a basic musical estimate. The structure file can be attached to the audio `.ditty` project and does not edit, move, or generate audio clips. No autosave or AI generation is implemented. Run source-level tests with `node --test tests/song-structure.test.cjs`; browser QA is still required.
 
 ## DITTY-DEV03 · Unified audio and song structure projects
 
