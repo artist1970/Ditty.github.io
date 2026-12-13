@@ -30,7 +30,7 @@ html.embedded .wavebox canvas{height:190px}
 .lab-embedded-tools{display:none}html.embedded .lab-embedded-tools{display:flex}
 </style>
 <script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("embedded");</script>
-</head>
+<link rel="stylesheet" href="active-song.css"></head>
 <body>
 <header>
  <a class="brand" href="index.html"><span class="mark">♪</span><span><strong>DITTY</strong><small>SOVEREIGN MUSIC STUDIO</small></span></a>
@@ -137,6 +137,7 @@ html.embedded .wavebox canvas{height:190px}
 </main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="song-structure-model.js"></script><script src="harmony-instruments.js"></script><script src="sovereign-composition-model.js"></script><script src="ditty-project.js"></script><script src="active-song-store.js"></script><script src="active-song-panel.js"></script>
 <script>
 (()=>{"use strict";
 const $=s=>document.querySelector(s),canvas=$("#wave"),ctx=canvas.getContext("2d");
