@@ -19,10 +19,19 @@ function clean(raw){
 }
 function lengthBars(plan){return plan.sections.reduce((sum,s)=>sum+s.bars,0)}
 function estimateSeconds(plan){const beatsPerBar=Number(plan.timeSignature.split("/")[0]);return lengthBars(plan)*beatsPerBar*60/plan.tempo}
+function timeline(plan){
+ const cleanPlan=clean(plan);let cursor=0;
+ return cleanPlan.sections.map(section=>{
+  const startBar=cursor+1;
+  const endBar=cursor+section.bars;
+  cursor=endBar;
+  return Object.freeze({id:section.id,type:section.type,label:section.label,bars:section.bars,startBar,endBar,startOffsetBars:startBar-1,notes:section.notes});
+ });
+}
 function move(plan,at,direction){const copy=clean(plan),dest=at+direction;if(!Number.isInteger(at)||at<0||dest<0||dest>=copy.sections.length)return copy;[copy.sections[at],copy.sections[dest]]=[copy.sections[dest],copy.sections[at]];return copy}
 function add(plan,type){const copy=clean(plan);if(copy.sections.length>=MAX_SECTIONS)throw Error("Maximum of 48 sections reached.");if(!TYPES.includes(type))throw Error("Unsupported section type.");
  let n=1;const ids=new Set(copy.sections.map(x=>x.id));while(ids.has("section-"+n))n++;
  copy.sections.push({id:"section-"+n,type,label:type,bars:8,notes:""});return copy}
-const api=Object.freeze({SCHEMA,TYPES,MAX_SECTIONS,fresh,clean,move,add,lengthBars,estimateSeconds});
+const api=Object.freeze({SCHEMA,TYPES,MAX_SECTIONS,fresh,clean,move,add,lengthBars,estimateSeconds,timeline});
 root.DittySongStructureModel=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

@@ -35,6 +35,12 @@ To edit a structure: open the [Song Structure Studio](song-structure.html), save
 
 **Privacy:** local-only; no uploads, accounts, model training or voice transformations. A `.ditty` file contains unencrypted original audio and potentially personal lyrical notes. **Limits:** 32 MiB per source, 48 MiB combined audio, 125,000 characters of structured plan data. Song structure remains a descriptive plan, **not an audio timeline**, and never rearranges or changes recordings. The existing source lock still applies. Real-browser import/export tests remain necessary.
 
+## DITTY-DEV04 · Visual arrangement timeline
+
+The [Song Structure Studio](song-structure.html) now includes an accessible horizontal **visual song map**. Each section is drawn proportionally to its planned number of bars, with starting-bar markers, a section label, and a direct jump to its editable section card. The map updates when sections are renamed, resized, added, removed or reordered. The layout scrolls horizontally on smaller screens.
+
+The visualization is **not** a waveform, a synchronized playhead, an AI-generated arrangement, or an audio editor. Clicking a section navigates to its text editor; it cannot modify a recording. The existing `.ditty-structure` schema and unified `.ditty` project files are unchanged. Readable source-level tests cover section span calculations and the non-destructive model; visual, keyboard and browser interaction verification remain outstanding.
+
 ## Creative Circle — artist-approved mentor planning
 
 The [Creative Circle](creative-circle.html) allows the artist to opt into Eiren (lyrics), Moirai (music) and/or Zelle (visuals) and prepare a downloadable local text handoff. **No live AI mentor conversation or remote integration is active**. See [integration boundaries](docs/creative-circle-integration.md).
