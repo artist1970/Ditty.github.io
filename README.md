@@ -27,6 +27,14 @@ Open `multitrack.html` to import one vocal and one instrumental recording. Adjus
 
 [Song Structure Studio](song-structure.html) is a **local planning workspace** for intros, verses, choruses, bridges, solos, instrumental breaks, and outros. Each section has a type, name, bar count and creative notes. Sections can be moved, duplicated, added and removed without touching any audio. Artists may manually download and reopen a versioned `.ditty-structure` JSON plan. Duration is only a basic musical estimate. This separate structure file is **not** automatically embedded in the audio `.ditty` project and does not edit, move, or generate audio clips. No autosave or AI generation is implemented. Run source-level tests with `node --test tests/song-structure.test.cjs`; browser QA is still required.
 
+## DITTY-DEV03 · Unified audio and song structure projects
+
+The [Multitrack Studio](multitrack.html) can now attach a separately downloaded `.ditty-structure` file and include that validated plan directly inside a portable `.ditty` audio project. Reopening the project restores the original audio source bytes, mix settings, vocal-source lock, and the optional song plan in the same import operation. Legacy `ditty-project-v1` projects without a structure attachment remain supported.
+
+To edit a structure: open the [Song Structure Studio](song-structure.html), save the updated structure, then attach it again in Multitrack. The **Download attached plan** button retrieves the embedded plan for subsequent editing. This workflow requires deliberate file transfers; there is no invisible cross-page synchronization.
+
+**Privacy:** local-only; no uploads, accounts, model training or voice transformations. A `.ditty` file contains unencrypted original audio and potentially personal lyrical notes. **Limits:** 32 MiB per source, 48 MiB combined audio, 125,000 characters of structured plan data. Song structure remains a descriptive plan, **not an audio timeline**, and never rearranges or changes recordings. The existing source lock still applies. Real-browser import/export tests remain necessary.
+
 ## Creative Circle — artist-approved mentor planning
 
 The [Creative Circle](creative-circle.html) allows the artist to opt into Eiren (lyrics), Moirai (music) and/or Zelle (visuals) and prepare a downloadable local text handoff. **No live AI mentor conversation or remote integration is active**. See [integration boundaries](docs/creative-circle-integration.md).

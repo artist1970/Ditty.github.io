@@ -32,6 +32,8 @@ renderLevels();refresh();
 const codec=window.DittyProjectCodec;
 const projectStatus=message=>$("project-status").textContent=message;
 let projectBusy=false;
+let attachedStructure=null;
+function showStructure(){const plan=attachedStructure; $("structure-status").textContent=plan?("Attached: "+plan.title+" · "+plan.sections.length+" sections · "+plan.tempo+" BPM. This plan is descriptive and does not edit the audio."):"No song structure attached."; $("structure-remove").disabled=!plan;$("structure-download").disabled=!plan;}
 function updateVoiceLock(){const locked=$("voice-lock").checked&&!!tracks.voice.file;$("voice-file").disabled=locked;$("voice-file").title=locked?"Uncheck the source lock to replace the original vocal file.":""}
 $("voice-lock").addEventListener("change",updateVoiceLock);
 const snapshots=[],redone=[];
@@ -58,7 +60,7 @@ $("project-save").addEventListener("click",async()=>{
  if(projectBusy)return;if(!loaded()){projectStatus("Import at least one original recording before saving a portable audio project.");return}
  projectBusy=true;$("project-save").disabled=true;projectStatus("Encoding original recordings and checking integrity locally…");
  try{
-  const state={title:$("project-title").value,voiceLocked:$("voice-lock").checked,tracks:Object.fromEntries(["voice","music"].map(k=>[k,{file:tracks[k].file,...settings()[k]}]))};
+  const state={title:$("project-title").value,voiceLocked:$("voice-lock").checked,structure:attachedStructure,tracks:Object.fromEntries(["voice","music"].map(k=>[k,{file:tracks[k].file,...settings()[k]}]))};
   downloadProject(await codec.encode(state));projectStatus("Portable project download requested. Keep the .ditty file safely; it includes your original recordings.")
  }catch(e){projectStatus("Project save failed: "+e.message)}
  finally{projectBusy=false;$("project-save").disabled=false}
@@ -69,7 +71,7 @@ $("project-open").addEventListener("change",async e=>{
  if(loaded()&&!window.confirm("Opening another project replaces the tracks and mix settings in this session. Have you saved your current work?"))return;
  projectBusy=true;$("project-save").disabled=true;projectStatus("Verifying portable project and decoding recordings locally…");
  try{
-  if(file.size>Math.ceil(codec.MAX_TOTAL_BYTES*4/3)+10000)throw Error("Project file exceeds the supported limit.");
+  if(file.size>Math.ceil(codec.MAX_TOTAL_BYTES*4/3)+codec.MAX_STRUCTURE_CHARS+10000)throw Error("Project file exceeds the supported limit.");
   const decoded=await codec.decode(await file.text()),ctx=await getContext(),next={};
   for(const k of ["voice","music"]){const original=decoded.tracks[k].file;next[k]={file:original,buffer:original?await ctx.decodeAudioData((await original.arrayBuffer()).slice(0)):null}}
   stop();for(const k of ["voice","music"]){
@@ -77,9 +79,18 @@ $("project-open").addEventListener("change",async e=>{
    $(k+"-info").textContent=next[k].file?next[k].file.name+" · "+format(next[k].buffer.duration)+" · "+next[k].buffer.numberOfChannels+" channel(s)":"No recording loaded."
   }
   $("project-title").value=decoded.title;$("voice-lock").checked=decoded.voiceLocked;
+  attachedStructure=decoded.structure;showStructure();
   snapshots.length=0;redone.length=0;historyButtons();renderLevels();updateVoiceLock();refresh();
   projectStatus("Verified project reopened locally. Both source recordings remain unchanged.")
  }catch(err){projectStatus("Import cancelled or failed: "+err.message+". Existing tracks remain loaded.")}
  finally{projectBusy=false;$("project-save").disabled=false}
 });
 updateVoiceLock();historyButtons();
+$("structure-attach").addEventListener("change",async event=>{
+ const file=event.target.files?.[0];event.target.value="";if(!file||projectBusy)return;
+ try{if(file.size>130000)throw Error("Song structure file is too large.");const value=window.DittySongStructureModel.clean(JSON.parse(await file.text()));attachedStructure=value;showStructure();projectStatus("Song structure attached locally. Download your .ditty project to preserve this attachment.")}
+ catch(e){projectStatus("Structure not attached: "+e.message+". Existing plan preserved.")}
+});
+$("structure-remove").addEventListener("click",()=>{if(projectBusy||!attachedStructure)return;attachedStructure=null;showStructure();projectStatus("Song structure removed from this session. Download your project to save this change.")});
+$("structure-download").addEventListener("click",()=>{if(!attachedStructure||projectBusy)return;const blob=new Blob([JSON.stringify(attachedStructure,null,2)],{type:"application/json"});download(blob,"ditty-attached-structure.ditty-structure");projectStatus("Attached song structure download requested.")});
+showStructure();
