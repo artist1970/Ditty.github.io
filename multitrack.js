@@ -14,12 +14,12 @@ function teardown(){clearInterval(tick);clearTimeout(endTimer);for(const item of
 function stop(reset=true){if(playing)pausedAt=position();teardown();if(reset)pausedAt=0;refresh()}
 async function getContext(){context??=new (window.AudioContext||window.webkitAudioContext)();await context.resume();return context}
 function renderLevels(){for(const kind of ["voice","music"]){$(kind+"-level").textContent=Math.round(gain(kind)*100)+"%"+($(kind+"-mute").checked?" (muted)":"");for(const n of nodes)if(n.kind===kind)n.gain.gain.value=gain(kind)}}
-async function load(kind,file){if(!file)return;stop();status("Decoding "+file.name+" locally…");try{const ctx=await getContext();const bytes=await file.arrayBuffer();const buffer=await ctx.decodeAudioData(bytes.slice(0));tracks[kind]={file,buffer};$(kind+"-info").textContent=file.name+" · "+format(buffer.duration)+" · "+buffer.numberOfChannels+" channel(s)";status("Track ready. Source preserved in browser memory.");refresh()}catch(e){status("Cannot decode this file in your browser: "+e.message)}}
+async function load(kind,file){if(!file)return;if(kind==="voice"&&tracks.voice.file&&$("voice-lock").checked){status("Original vocal is protected. Uncheck the voice source lock before replacing it.");return}stop();status("Decoding "+file.name+" locally…");try{const ctx=await getContext();const bytes=await file.arrayBuffer();const buffer=await ctx.decodeAudioData(bytes.slice(0));tracks[kind]={file,buffer};$(kind+"-info").textContent=file.name+" · "+format(buffer.duration)+" · "+buffer.numberOfChannels+" channel(s)";status("Track ready. Source preserved in browser memory.");refresh();updateVoiceLock()}catch(e){status("Cannot decode this file in your browser: "+e.message)}}
 async function play(){if(!loaded())return;try{stop(false);const ctx=await getContext(),now=ctx.currentTime,seek=pausedAt;startedAt=now-seek;for(const kind of ["voice","music"]){const t=tracks[kind];if(!t.buffer||seek>=t.buffer.duration)continue;const source=ctx.createBufferSource(),volume=ctx.createGain();source.buffer=t.buffer;volume.gain.value=gain(kind);source.connect(volume).connect(ctx.destination);nodes.push({kind,source,gain:volume});source.start(now,seek)}if(!nodes.length){stop();return}playing=true;refresh();tick=setInterval(()=>{pausedAt=position();refresh()},100);endTimer=setTimeout(()=>{stop();status("Playback finished.")},Math.max(0,(duration()-seek)*1000)+120);status("Playing locally. Your source recordings remain unchanged.")}catch(e){stop(false);status("Could not play: "+e.message)}}
 function wav(buffer){const n=buffer.length,ch=buffer.numberOfChannels,rate=buffer.sampleRate,bytes=44+n*ch*2;const out=new ArrayBuffer(bytes),d=new DataView(out);let o=0;function s(v){for(let i=0;i<v.length;i++)d.setUint8(o++,v.charCodeAt(i))}function u16(n){d.setUint16(o,n,true);o+=2}function u32(n){d.setUint32(o,n,true);o+=4}s("RIFF");u32(bytes-8);s("WAVEfmt ");u32(16);u16(1);u16(ch);u32(rate);u32(rate*ch*2);u16(ch*2);u16(16);s("data");u32(bytes-44);const arrays=Array.from({length:ch},(_,i)=>buffer.getChannelData(i));for(let i=0;i<n;i++)for(let j=0;j<ch;j++){const v=Math.max(-1,Math.min(1,arrays[j][i]));d.setInt16(o,v<0?v*32768:v*32767,true);o+=2}return new Blob([out],{type:"audio/wav"})}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 async function exportMix(){if(!loaded())return;const button=$("mix-export");button.disabled=true;status("Rendering your mix locally…");try{const sampleRate=Math.max(44100,...Object.values(tracks).map(t=>t.buffer?.sampleRate||0));const seconds=duration(),frames=Math.ceil(seconds*sampleRate);if(frames>sampleRate*60*20)throw new Error("The current export limit is 20 minutes.");const offline=new OfflineAudioContext(2,frames,sampleRate);for(const kind of ["voice","music"]){const t=tracks[kind];if(!t.buffer||!gain(kind))continue;const source=offline.createBufferSource(),g=offline.createGain();source.buffer=t.buffer;g.gain.value=gain(kind);source.connect(g).connect(offline.destination);source.start(0)}const mixed=await offline.startRendering();const data=wav(mixed);download(data,"ditty-multitrack-mix.wav");status("Mix exported as a new WAV file. Original tracks are unchanged.")}catch(e){status("Export failed: "+e.message)}finally{button.disabled=!loaded()}}
-for(const kind of ["voice","music"]){$(kind+"-file").addEventListener("change",e=>load(kind,e.target.files[0]));$(kind+"-gain").addEventListener("input",renderLevels);$(kind+"-mute").addEventListener("change",renderLevels)}
+for(const kind of ["voice","music"]){$(kind+"-file").addEventListener("change",e=>{void load(kind,e.target.files[0]);e.target.value=""});$(kind+"-gain").addEventListener("input",renderLevels);$(kind+"-mute").addEventListener("change",renderLevels)}
 $("mix-play").addEventListener("click",play);
 $("mix-stop").addEventListener("click",()=>{stop();status("Playback stopped.")});
 $("mix-export").addEventListener("click",exportMix);
@@ -27,3 +27,59 @@ $("mix-position").addEventListener("input",e=>{const p=Number(e.target.value);if
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&playing){stop(false);status("Playback paused when the page became hidden.")}});
 window.addEventListener("pagehide",()=>{stop();context?.close()});
 renderLevels();refresh();
+
+/* DITTY-DEV01 project layer. Never alters the source file bytes. */
+const codec=window.DittyProjectCodec;
+const projectStatus=message=>$("project-status").textContent=message;
+let projectBusy=false;
+function updateVoiceLock(){const locked=$("voice-lock").checked&&!!tracks.voice.file;$("voice-file").disabled=locked;$("voice-file").title=locked?"Uncheck the source lock to replace the original vocal file.":""}
+$("voice-lock").addEventListener("change",updateVoiceLock);
+const snapshots=[],redone=[];
+function settings(){return Object.fromEntries(["voice","music"].map(k=>[k,{gain:Number($(k+"-gain").value),mute:$(k+"-mute").checked}]))}
+function applySettings(snapshot){for(const k of ["voice","music"]){$(k+"-gain").value=String(snapshot[k].gain);$(k+"-mute").checked=snapshot[k].mute}renderLevels()}
+function historyButtons(){$("mix-undo").disabled=!snapshots.length;$("mix-redo").disabled=!redone.length}
+function remember(before){snapshots.push(before);if(snapshots.length>50)snapshots.shift();redone.length=0;historyButtons()}
+for(const k of ["voice","music"]){
+ const slider=$(k+"-gain"),mute=$(k+"-mute");
+ let starting=null;
+ slider.addEventListener("pointerdown",()=>{starting=settings()});
+ slider.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End","PageUp","PageDown"].includes(e.key)&&starting===null)starting=settings()});
+ slider.addEventListener("change",()=>{if(starting){if(JSON.stringify(starting)!==JSON.stringify(settings()))remember(starting);starting=null}});
+ slider.addEventListener("blur",()=>{if(starting){if(JSON.stringify(starting)!==JSON.stringify(settings()))remember(starting);starting=null}});
+ mute.addEventListener("change",()=>{const after=settings(),before=JSON.parse(JSON.stringify(after));before[k].mute=!after[k].mute;remember(before)});
+}
+$("mix-undo").addEventListener("click",()=>{if(!snapshots.length)return;const current=settings();const old=snapshots.pop();redone.push(current);applySettings(old);historyButtons();projectStatus("Mix setting restored. Source audio unchanged.")});
+$("mix-redo").addEventListener("click",()=>{if(!redone.length)return;const current=settings();const next=redone.pop();snapshots.push(current);applySettings(next);historyButtons();projectStatus("Mix change reapplied. Source audio unchanged.")});
+function downloadProject(content){
+ const blob=new Blob([content],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="ditty-project.ditty";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+$("project-save").addEventListener("click",async()=>{
+ if(projectBusy)return;if(!loaded()){projectStatus("Import at least one original recording before saving a portable audio project.");return}
+ projectBusy=true;$("project-save").disabled=true;projectStatus("Encoding original recordings and checking integrity locally…");
+ try{
+  const state={title:$("project-title").value,voiceLocked:$("voice-lock").checked,tracks:Object.fromEntries(["voice","music"].map(k=>[k,{file:tracks[k].file,...settings()[k]}]))};
+  downloadProject(await codec.encode(state));projectStatus("Portable project download requested. Keep the .ditty file safely; it includes your original recordings.")
+ }catch(e){projectStatus("Project save failed: "+e.message)}
+ finally{projectBusy=false;$("project-save").disabled=false}
+});
+$("project-open").addEventListener("change",async e=>{
+ const file=e.target.files?.[0];e.target.value="";if(!file||projectBusy)return;
+ if(tracks.voice.file&&$("voice-lock").checked){projectStatus("Original vocal is locked. Uncheck its source lock before replacing this project.");return}
+ if(loaded()&&!window.confirm("Opening another project replaces the tracks and mix settings in this session. Have you saved your current work?"))return;
+ projectBusy=true;$("project-save").disabled=true;projectStatus("Verifying portable project and decoding recordings locally…");
+ try{
+  if(file.size>Math.ceil(codec.MAX_TOTAL_BYTES*4/3)+10000)throw Error("Project file exceeds the supported limit.");
+  const decoded=await codec.decode(await file.text()),ctx=await getContext(),next={};
+  for(const k of ["voice","music"]){const original=decoded.tracks[k].file;next[k]={file:original,buffer:original?await ctx.decodeAudioData((await original.arrayBuffer()).slice(0)):null}}
+  stop();for(const k of ["voice","music"]){
+   tracks[k]=next[k];$(k+"-gain").value=String(decoded.tracks[k].gain);$(k+"-mute").checked=decoded.tracks[k].mute;
+   $(k+"-info").textContent=next[k].file?next[k].file.name+" · "+format(next[k].buffer.duration)+" · "+next[k].buffer.numberOfChannels+" channel(s)":"No recording loaded."
+  }
+  $("project-title").value=decoded.title;$("voice-lock").checked=decoded.voiceLocked;
+  snapshots.length=0;redone.length=0;historyButtons();renderLevels();updateVoiceLock();refresh();
+  projectStatus("Verified project reopened locally. Both source recordings remain unchanged.")
+ }catch(err){projectStatus("Import cancelled or failed: "+err.message+". Existing tracks remain loaded.")}
+ finally{projectBusy=false;$("project-save").disabled=false}
+});
+updateVoiceLock();historyButtons();

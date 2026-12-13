@@ -3,6 +3,8 @@ name: Ditty public knowledge contract checks
 on:
   pull_request:
     paths:
+      - "ditty-project.js"
+      - "multitrack.js"
       - "public-knowledge.js"
       - "mentor-readiness.js"
       - "tests/**"
@@ -10,6 +12,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "ditty-project.js"
+      - "multitrack.js"
       - "public-knowledge.js"
       - "mentor-readiness.js"
       - "tests/**"
@@ -30,6 +34,8 @@ jobs:
           node-version: "22"
       - name: Check JavaScript syntax
         run: |
+          node --check ditty-project.js
+          node --check multitrack.js
           node --check public-knowledge.js
           node --check mentor-readiness.js
           node --check creative-circle.js
