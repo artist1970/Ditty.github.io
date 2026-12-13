@@ -24,3 +24,6 @@
 .active-song-clip span{overflow-wrap:anywhere}
 @media(max-width:860px){.active-song-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.active-song-fields{grid-template-columns:1fr}.active-song-head{display:block}.active-song-desk{padding:12px}}
+
+/* Distinguish ordinary audio imports from portable Ditty project archives. */
+.active-song-role{display:inline-flex;align-items:center;gap:8px;font-size:16px;color:#FFFEFA}.active-song-role select{font:16px system-ui,sans-serif;padding:9px 8px;min-width:175px;max-width:250px;color:#292727;background:#FFFEFA;border-radius:7px;border:1px solid #a39370}.active-song-role select:focus-visible{outline:3px solid #e0c58e;outline-offset:2px}
