@@ -12,6 +12,16 @@ The `index.html` landing page has been redesigned using the **artist-supplied So
 
 The previous `index.html` is preserved byte-for-byte as [Original Studio](original-studio.html), retaining its `app.js` recording, trimming, waveform and export controls. The existing [Multitrack](multitrack.html), [Song Structure](song-structure.html), and [Creative Circle](creative-circle.html) continue unchanged. The new dashboard contains no external AI inference call or invisible upload. The independent Sovereign Composer uses local browser audio and may store its JSON composition in browser localStorage; it does not upload data. CORE01 introduces that bridge without replacing the protected original-audio engine. Further waveform clip editing, time-stretching, shared sample storage and live generative mentorship require separate verification.
 
+## DITTY-UI03 · Samples & Sound Design Lab
+
+The artist-supplied `samples-sound-design.html` replaces the basic **Samples & Sound** experience in the Sovereign Composer. The existing composer navigation embeds the new waveform sample editor in an adaptive same-origin frame; it also provides a direct **Open sample lab** link for full-page editing. The main Ditty dashboard points to both entry points. All other composer, multitrack, original voice recorder, Harmony’s Haven instruments and project pages remain intact.
+
+The uploaded sample lab includes: local audio import and waveform preview; selection markers and zoom; crop/delete/silence, normalize, fades, reverse and DC removal with session undo/redo; playback gain, speed/pitch, pan, filters, compression and reverb controls for **audition only**; simple even/transient slicing, selection/region exports; 16-bit WAV output; and an **IndexedDB** local sample library with load/download/delete operations. Exported WAV contains applied buffer edits; live audition-effect settings are **not** automatically printed into exports. The imported source file is left unchanged.
+
+Hardening for this integration: 16px minimum interface text, 7px corners, safe markup of user-provided region labels, embedded import/save controls, responsive frame sizing, up to 32 MiB input files, mono/stereo samples of up to 3 minutes, and up to 8 in-memory undo states. Local sample-library data is device/browser-specific. Samples are **not** automatically added to Sovereign Composer pattern JSON, included in source-preserving `.ditty` archives, or transferred between devices. To use an edited sample in Multitrack, export WAV from the lab and explicitly import the WAV into the instrumental source track.
+
+This increment replaces only the requested **Samples & Sound** section, not the entire Ditty application. Browser audio, IndexedDB, waveform gesture, WAV export, rendering, and mobile responsiveness still require real-device testing.
+
 ## DITTY-CORE02 · Harmony’s Haven instrument integration
 
 The [Sovereign Composer](sovereign-composer.html#page-instruments) now exposes the same 21 instrument choices mapped in the [Harmony’s Haven 88-key keyboard](https://vervenveda.com/the_refrain.github.io/apps/pro-keyboard_index.html), in addition to Ditty’s six original local synthesized sounds. The imported instrument identifiers use the hh- prefix so older Ditty synth projects continue to load unchanged.
