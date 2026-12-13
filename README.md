@@ -27,6 +27,10 @@ The [Creative Circle](creative-circle.html) allows the artist to opt into Eiren 
 
 The Creative Circle now includes an offline, evidence-based mentor readiness display for Eiren, Moirai, Zelle, Creative Spark, AIPCore, and PIDCore. This panel reads only a local static register; it makes **no network requests**, checks **no live service availability**, and sends **no artist content**. The entries record the results of [DITTY-AI01](docs/ditty-ai01-mentor-connectivity-audit.md), not active AI connections. The static contract checks may be run with `node --test tests/mentor-readiness.test.cjs`; browser QA and actual mentor authorization remain separate future gates.
 
+## DITTY-AI03 · Approved public knowledge references (pilot)
+
+Inside [Creative Circle](creative-circle.html), an artist can deliberately load the published Eiren, Moirai or Zelle Q&A collection and search matching answers **locally**. No user-entered question is submitted to the publisher; the network request retrieves a fixed public JSON library only on click. Displayed answers are labelled as approved public references, not generated replies or live mentor chat. Only schema-compatible, individually approved entries are displayed. Source format audit: [DITTY-AI01](docs/ditty-ai01-mentor-connectivity-audit.md). Run static checks with `node --test tests/public-knowledge.test.cjs`. Actual browser/CORS, mobile and offline fallback verification remains outstanding. This feature does not generate music or contact an AI inference service.
+
 ## Artist boundaries
 
 Moirai is the Music Mentor of The Refrain; Zelle specializes in visual art direction. Eiren's songwriting reflection role is distinct. Future AIPCore/CORE, PIDCore, and Creative Spark integration requires a verified authorized interface. No internal CORE or private credentials are copied into this public repository.
