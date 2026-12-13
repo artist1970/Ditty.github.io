@@ -14,7 +14,7 @@ function teardown(){clearInterval(tick);clearTimeout(endTimer);for(const item of
 function stop(reset=true){if(playing)pausedAt=position();teardown();if(reset)pausedAt=0;refresh()}
 async function getContext(){context??=new (window.AudioContext||window.webkitAudioContext)();await context.resume();return context}
 function renderLevels(){for(const kind of ["voice","music"]){$(kind+"-level").textContent=Math.round(gain(kind)*100)+"%"+($(kind+"-mute").checked?" (muted)":"");for(const n of nodes)if(n.kind===kind)n.gain.gain.value=gain(kind)}}
-async function load(kind,file){if(!file)return;if(kind==="voice"&&tracks.voice.file&&$("voice-lock").checked){status("Original vocal is protected. Uncheck the voice source lock before replacing it.");return}stop();status("Decoding "+file.name+" locally…");try{const ctx=await getContext();const bytes=await file.arrayBuffer();const buffer=await ctx.decodeAudioData(bytes.slice(0));tracks[kind]={file,buffer};$(kind+"-info").textContent=file.name+" · "+format(buffer.duration)+" · "+buffer.numberOfChannels+" channel(s)";status("Track ready. Source preserved in browser memory.");refresh();updateVoiceLock();window.DittyPlaybackMap?.reset();window.DittyPlaybackMap?.render(attachedStructure,duration())}catch(e){status("Cannot decode this file in your browser: "+e.message)}}
+async function load(kind,file){if(!file)return;if(kind==="voice"&&tracks.voice.file&&$("voice-lock").checked){status("Original vocal is protected. Uncheck the voice source lock before replacing it.");return}stop();status("Decoding "+file.name+" locally…");try{const ctx=await getContext();const bytes=await file.arrayBuffer();const buffer=await ctx.decodeAudioData(bytes.slice(0));tracks[kind]={file,buffer};$(kind+"-info").textContent=file.name+" · "+format(buffer.duration)+" · "+buffer.numberOfChannels+" channel(s)";status("Track ready. Source preserved in browser memory.");window.DittyTempoUI?.clear();refresh();updateVoiceLock();window.DittyPlaybackMap?.reset();window.DittyPlaybackMap?.render(attachedStructure,duration())}catch(e){status("Cannot decode this file in your browser: "+e.message)}}
 async function play(){if(!loaded())return;try{stop(false);const ctx=await getContext(),now=ctx.currentTime,seek=pausedAt;startedAt=now-seek;for(const kind of ["voice","music"]){const t=tracks[kind];if(!t.buffer||seek>=t.buffer.duration)continue;const source=ctx.createBufferSource(),volume=ctx.createGain();source.buffer=t.buffer;volume.gain.value=gain(kind);source.connect(volume).connect(ctx.destination);nodes.push({kind,source,gain:volume});source.start(now,seek)}if(!nodes.length){stop();return}playing=true;refresh();tick=setInterval(()=>{pausedAt=position();refresh()},100);endTimer=setTimeout(()=>{stop();status("Playback finished.")},Math.max(0,(duration()-seek)*1000)+120);status("Playing locally. Your source recordings remain unchanged.")}catch(e){stop(false);status("Could not play: "+e.message)}}
 function wav(buffer){const n=buffer.length,ch=buffer.numberOfChannels,rate=buffer.sampleRate,bytes=44+n*ch*2;const out=new ArrayBuffer(bytes),d=new DataView(out);let o=0;function s(v){for(let i=0;i<v.length;i++)d.setUint8(o++,v.charCodeAt(i))}function u16(n){d.setUint16(o,n,true);o+=2}function u32(n){d.setUint32(o,n,true);o+=4}s("RIFF");u32(bytes-8);s("WAVEfmt ");u32(16);u16(1);u16(ch);u32(rate);u32(rate*ch*2);u16(ch*2);u16(16);s("data");u32(bytes-44);const arrays=Array.from({length:ch},(_,i)=>buffer.getChannelData(i));for(let i=0;i<n;i++)for(let j=0;j<ch;j++){const v=Math.max(-1,Math.min(1,arrays[j][i]));d.setInt16(o,v<0?v*32768:v*32767,true);o+=2}return new Blob([out],{type:"audio/wav"})}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
@@ -80,7 +80,7 @@ $("project-open").addEventListener("change",async e=>{
   }
   $("project-title").value=decoded.title;$("voice-lock").checked=decoded.voiceLocked;
   attachedStructure=decoded.structure;showStructure();
-  snapshots.length=0;redone.length=0;historyButtons();renderLevels();updateVoiceLock();refresh();window.DittyPlaybackMap?.render(attachedStructure,duration());
+  window.DittyTempoUI?.clear();snapshots.length=0;redone.length=0;historyButtons();renderLevels();updateVoiceLock();refresh();window.DittyPlaybackMap?.render(attachedStructure,duration());
   projectStatus("Verified project reopened locally. Both source recordings remain unchanged.")
  }catch(err){projectStatus("Import cancelled or failed: "+err.message+". Existing tracks remain loaded.")}
  finally{projectBusy=false;$("project-save").disabled=false}
@@ -94,3 +94,22 @@ $("structure-attach").addEventListener("change",async event=>{
 $("structure-remove").addEventListener("click",()=>{if(projectBusy||!attachedStructure)return;attachedStructure=null;showStructure();projectStatus("Song structure removed from this session. Download your project to save this change.")});
 $("structure-download").addEventListener("click",()=>{if(!attachedStructure||projectBusy)return;const blob=new Blob([JSON.stringify(attachedStructure,null,2)],{type:"application/json"});download(blob,"ditty-attached-structure.ditty-structure");projectStatus("Attached song structure download requested.")});
 showStructure();
+
+/* DITTY-DEV07 — read-only, artist-initiated tempo estimation. */
+(function(){
+ let last=null;
+ const result=$("tempo-result"),analyze=$("tempo-analyze"),clear=$("tempo-clear");
+ function reset(){last=null;result.textContent="No analysis performed. Your recordings and manual timing markers are unchanged.";clear.disabled=true}
+ analyze.addEventListener("click",()=>{
+  const kind=$("tempo-track").value;
+  if(!["music","voice"].includes(kind)||!tracks[kind]?.buffer){result.textContent="Load a "+(kind==="voice"?"vocal":"instrumental")+" recording before requesting an estimate.";return}
+  analyze.disabled=true;result.textContent="Analyzing rhythmic transients locally. No audio is uploaded.";
+  try{
+   const summary=window.DittyTempoAnalysis.fromBuffer(tracks[kind].buffer);last=summary;clear.disabled=false;
+   result.textContent=summary.bpm===null?"No reliable estimate: "+summary.reason:"Estimated "+summary.bpm+" BPM from "+kind+" (similarity "+Math.round(summary.confidence*100)+"%, sample "+Math.round(summary.sampleSeconds)+" seconds). "+summary.reason+" This is not a verified beat grid.";
+  }catch(e){last=null;result.textContent="Tempo analysis unavailable: "+e.message;clear.disabled=true}
+  finally{analyze.disabled=false}
+ });
+ clear.addEventListener("click",reset);
+ window.DittyTempoUI=Object.freeze({clear:reset});
+})();
