@@ -66,8 +66,20 @@ $("song-name").addEventListener("input",()=>{syncHeader();dirty=true;status("Tit
 $("song-tempo").addEventListener("change",()=>{const x=Number($("song-tempo").value);if(!Number.isInteger(x)||x<40||x>240){$("song-tempo").value=String(plan.tempo);status("Choose a tempo from 40 to 240 BPM.");return}syncHeader();estimate();dirty=true;status("Tempo updated.")});
 $("song-meter").addEventListener("change",()=>{syncHeader();estimate();dirty=true;status("Time signature updated.")});
 $("section-add").addEventListener("click",()=>{try{plan=model.add(plan,$("section-type").value);render();dirty=true;status("Section added.")}catch(e){status(e.message)}});
-$("song-save").addEventListener("click",()=>{try{syncHeader();const safe=model.clean(plan),blob=new Blob([JSON.stringify(safe,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ditty-song-structure.ditty-structure";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);dirty=false;status("Structure download requested. Keep the file safely; this is not an automatic backup.")}catch(e){status("Cannot save: "+e.message)}});
+$("song-save").addEventListener("click",()=>{try{syncHeader();const safe=model.clean(plan),blob=new Blob([JSON.stringify(safe,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ditty-song-structure.ditty-structure";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);dirty=false;status("Structure downloaded. Updating your shared current-song project locally…");void window.DittyActiveSong.publishStructure(safe).then(updated=>status(updated?"Song structure saved to Current Song and downloaded.":"Structure downloaded. Open a .ditty song to share it across workspaces.")).catch(e=>status("Structure downloaded, but shared song save failed: "+e.message))}catch(e){status("Cannot save: "+e.message)}});
 $("song-open").addEventListener("change",async event=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;if(file.size>150000){status("Structure file too large.");return}if(dirty&&!confirm("Replace unsaved structure edits?"))return;try{const loaded=model.clean(JSON.parse(await file.text()));plan=loaded;$("song-name").value=plan.title;$("song-tempo").value=plan.tempo;$("song-meter").value=plan.timeSignature;render();dirty=false;status("Song structure reopened locally.")}catch(e){status("Could not open structure: "+e.message)}});
 $("song-reset").addEventListener("click",()=>{if(dirty&&!confirm("Discard unsaved structure edits?"))return;plan=model.fresh();$("song-name").value=plan.title;$("song-tempo").value=plan.tempo;$("song-meter").value=plan.timeSignature;render();dirty=false;status("New structure started. No files were changed.")});
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 render();
+void (async()=>{
+ try{
+  const active=await window.DittyActiveSong.loadProject();
+  if(!active)return;
+  const song=await window.DittyProjectCodec.decode(active.text);
+  if(!song.structure)return;
+  if(dirty)return;
+  plan=model.clean(song.structure);
+  $("song-name").value=plan.title;$("song-tempo").value=plan.tempo;$("song-meter").value=plan.timeSignature;
+  render();dirty=false;status("Current song structure automatically restored from browser storage.");
+ }catch(e){status("Current song structure could not be loaded: "+e.message)}
+})();
