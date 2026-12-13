@@ -12,6 +12,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "ditty-project.js"
+      - "multitrack.js"
       - "public-knowledge.js"
       - "mentor-readiness.js"
       - "tests/**"
