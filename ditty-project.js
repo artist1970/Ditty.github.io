@@ -10,6 +10,7 @@ const MAX_COMPOSITION_CHARS=250000;
 function verifyComposition(value){if(value==null)return null;check(!!compositionModel,"Composition validator unavailable.");const clean=compositionModel.validate(value);check(JSON.stringify(clean).length<=MAX_COMPOSITION_CHARS,"Composition exceeds project limit.");return clean;}
 function verifyStructure(value){if(value==null)return null;check(!!structureModel,"Song structure validator unavailable.");const clean=structureModel.clean(value);check(JSON.stringify(clean).length<=MAX_STRUCTURE_CHARS,"Song structure exceeds portable project size limit.");return clean;}
 function check(condition,message){if(!condition)throw new Error(message)}
+function verifySynthMix(value){if(value==null)return {gain:100,mute:false};check(value&&typeof value==="object"&&Number.isInteger(value.gain)&&value.gain>=0&&value.gain<=150&&typeof value.mute==="boolean","Invalid synthesized layer mix settings.");return {gain:value.gain,mute:value.mute}}
 function validateMeta(project){
  check(project&&typeof project==="object"&&project.schema===SCHEMA&&project.version===1,"Unsupported Ditty project format.");
  check(project.tracks&&typeof project.tracks==="object","Missing project tracks.");
@@ -33,8 +34,8 @@ async function digest(bytes){
  check(root.crypto&&root.crypto.subtle,"Secure browser context required for SHA-256 project verification.");
  const buffer=await root.crypto.subtle.digest("SHA-256",bytes);return Array.from(new Uint8Array(buffer),x=>x.toString(16).padStart(2,"0")).join("");
 }
-async function encode({title="",voiceLocked=true,tracks={},structure=null,composition=null}){
- const project={schema:SCHEMA,version:1,title:String(title).slice(0,140),voiceLocked:!!voiceLocked,createdAt:new Date().toISOString(),tracks:{},structure:verifyStructure(structure),composition:verifyComposition(composition)};
+async function encode({title="",voiceLocked=true,tracks={},structure=null,composition=null,synthMix=null}){
+ const project={schema:SCHEMA,version:1,title:String(title).slice(0,140),voiceLocked:!!voiceLocked,createdAt:new Date().toISOString(),tracks:{},structure:verifyStructure(structure),composition:verifyComposition(composition),synthMix:verifySynthMix(synthMix)};
  let total=0;
  for(const kind of kinds){
   const track=tracks[kind]||{},file=track.file||null,gain=Math.round(Number(track.gain??100)),mute=!!track.mute;
@@ -57,6 +58,7 @@ async function decode(input){
  const project=JSON.parse(input);validateMeta(project);
  const structure=verifyStructure(project.structure);
  const composition=verifyComposition(project.composition);
+ const synthMix=verifySynthMix(project.synthMix);
  let total=0;const tracks={};
  for(const kind of kinds){
   const item=project.tracks[kind],asset=item.asset;let file=null;
@@ -71,7 +73,7 @@ async function decode(input){
   }
   tracks[kind]={file,gain:item.gain,mute:item.mute};
  }
- return {title:project.title,voiceLocked:project.voiceLocked,tracks,structure,composition};
+ return {title:project.title,voiceLocked:project.voiceLocked,tracks,structure,composition,synthMix};
 }
 const api=Object.freeze({SCHEMA,MAX_TRACK_BYTES,MAX_TOTAL_BYTES,MAX_STRUCTURE_CHARS,MAX_COMPOSITION_CHARS,encode,decode});
 root.DittyProjectCodec=api;
