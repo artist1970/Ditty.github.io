@@ -6,9 +6,9 @@ const $=id=>document.getElementById(id),main=document.querySelector("main");
 if(!main)return;
 const panel=document.createElement("section");panel.className="active-song-desk";panel.id="ditty-current-song";
 panel.setAttribute("aria-label","Current song and selectable audio tracks");
-panel.innerHTML=`<div class="active-song-head"><div><p class="active-song-eyebrow">SHARED CREATIVE SESSION · LOCAL ONLY</p><h2>Current song <span id="as-title">No song selected</span></h2></div><div class="active-song-actions"><label class="active-song-button" for="as-import">Open .ditty song</label><input type="file" id="as-import" accept=".ditty,application/json" hidden><button type="button" id="as-download" disabled>Download current song</button><button type="button" id="as-clear" disabled>Clear local session</button></div></div>
+panel.innerHTML=`<div class="active-song-head"><div><p class="active-song-eyebrow">SHARED CREATIVE SESSION · LOCAL ONLY</p><h2>Current song <span id="as-title">No song selected</span></h2></div><div class="active-song-actions"><label class="active-song-button" for="as-audio">Import music or audio</label><input type="file" id="as-audio" accept="audio/*,.wav,.mp3,.m4a,.aac,.mp4,.ogg,.oga,.flac,.webm,.aif,.aiff" hidden><label class="active-song-role" for="as-audio-role">Import as <select id="as-audio-role" aria-label="Audio track type"><option value="music">Instrumental / full song</option><option value="voice">Original vocal</option></select></label><label class="active-song-button" for="as-import">Open saved .ditty project</label><input type="file" id="as-import" accept=".ditty,application/json" hidden><button type="button" id="as-download" disabled>Download current song</button><button type="button" id="as-clear" disabled>Clear local session</button></div></div>
 <p class="active-song-note">The current song automatically follows you between Ditty pages in this browser. No cloud uploads. Original recordings stay intact. Select a region of a track, audition it, split it into derived clips, or send that passage to the Samples &amp; Sound editor.</p>
-<div class="active-song-tracks" id="as-tracks"><p class="active-song-note">Open a saved .ditty project here or import your original recordings in Multitrack to begin.</p></div>
+<div class="active-song-tracks" id="as-tracks"><p class="active-song-note">Import a WAV, M4A, MP3 or other supported audio file here, or open an existing .ditty project.</p></div>
 <div class="active-song-tools" id="as-tools" hidden><div class="active-song-fields"><label>Selected track <select id="as-track"><option value="voice">Original voice</option><option value="music">Instrumental</option></select></label><label>Start (seconds) <input type="number" id="as-start" step="0.01" min="0" value="0"></label><label>End (seconds) <input type="number" id="as-end" step="0.01" min="0" value="0"></label><label>Split point (seconds) <input type="number" id="as-split" step="0.01" min="0" value="0"></label></div><div class="active-song-actions"><button id="as-preview" type="button">Play selection</button><button id="as-export" type="button">Export selected WAV</button><button id="as-split-btn" type="button">Split into two clips</button><button id="as-send" type="button">Edit selection in Samples</button></div></div>
 <div class="active-song-clips" id="as-clips"></div><p id="as-status" role="status" aria-live="polite" class="active-song-status">Ready for a local project.</p>`;
 main.insertBefore(panel,main.firstChild);
@@ -63,7 +63,7 @@ async function refresh(){
   $("as-download").disabled=!current;$("as-clear").disabled=!current;
   const tracks=$("as-tracks");tracks.replaceChildren();buffers={};decoded=null;activeKind=null;
   $("as-tools").hidden=true;
-  if(!current){const p=document.createElement("p");p.textContent="Open a saved .ditty song, or load original tracks in Multitrack. Your current song will then be visible across Ditty pages.";tracks.append(p);await showClips();return}
+  if(!current){const p=document.createElement("p");p.textContent="Import music or audio directly here, or open a saved .ditty project. Your current song will then appear across Ditty pages.";tracks.append(p);await showClips();return}
   decoded=await codec.decode(current.text);if(token!==renderToken)return;
   const ctx=context();const rows=[];
   for(const kind of ["voice","music"]){
@@ -88,6 +88,33 @@ async function refresh(){
   status("Current song restored locally. "+rows.length+" audio tracks available for non-destructive selection.");
  }catch(e){status("Unable to restore current song: "+e.message)}
 }
+$("as-audio").addEventListener("change",async e=>{
+ const file=e.target.files?.[0];e.target.value="";if(!file)return;
+ const role=$("as-audio-role").value;let audioCtx;
+ try{
+  const info=window.DittyAudioImport.inspect(file,codec.MAX_TRACK_BYTES);
+  const existing=await store.loadProject(),previous=existing?await codec.decode(existing.text):null;
+  const original=previous?.tracks[role]?.file||null;
+  if(role==="voice"&&original&&previous.voiceLocked)throw Error("The original vocal is locked. Open Multitrack and deliberately unlock it before replacing that source.");
+  if(original&&!confirm("Replace the existing "+(role==="voice"?"vocal":"instrumental")+" source with "+info.name+"? Save a .ditty backup first. The other track and composer data will be preserved."))return;
+  if(existing&&!original&&!confirm("Add "+info.name+" as the "+(role==="voice"?"original vocal":"instrumental")+" in the current song?"))return;
+  status("Checking "+info.name+" for local browser audio playback…");
+  const Context=window.AudioContext||window.webkitAudioContext;
+  if(!Context)throw Error("This browser cannot decode audio.");
+  audioCtx=new Context();
+  const decoded=await audioCtx.decodeAudioData(await file.arrayBuffer());
+  if(!decoded||!Number.isFinite(decoded.duration)||decoded.duration<=0)throw Error("Audio contains no playable samples.");
+  const state=window.DittyAudioImport.assemble(previous,file,role);
+  if(!previous)state.title=info.name.replace(/\.[^.]+$/,"").slice(0,140);
+  const text=await codec.encode(state);
+  if(text.length>store.MAX_CHARS)throw Error("This song exceeds the browser project storage size limit.");
+  await store.saveProjectText(text);
+  status("Imported "+info.name+" as "+role+". Original file unchanged; current song saved locally.");
+  await refresh();
+ }catch(error){
+  status("Audio import failed: "+error.message+". Existing project was not replaced. If this format cannot be decoded, try exporting WAV or MP3 first.");
+ }finally{try{await audioCtx?.close()}catch{}}
+});
 $("as-import").addEventListener("change",async e=>{
  const file=e.target.files?.[0];e.target.value="";if(!file)return;
  if(file.size>store.MAX_CHARS){status("Project exceeds the shared-session limit.");return}

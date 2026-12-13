@@ -16,6 +16,7 @@ on:
       - "samples-sound-design.html"
       - "multitrack.html"
       - "active-song-store.js"
+      - "audio-import.js"
       - "active-song-panel.js"
       - "wave-clip.js"
       - "active-song.css"
@@ -41,6 +42,7 @@ on:
       - "samples-sound-design.html"
       - "multitrack.html"
       - "active-song-store.js"
+      - "audio-import.js"
       - "active-song-panel.js"
       - "wave-clip.js"
       - "active-song.css"
@@ -76,6 +78,7 @@ jobs:
           node --check harmony-instruments.js
           node --check composition-render.js
           node --check active-song-store.js
+          node --check audio-import.js
           node --check active-song-panel.js
           node --check wave-clip.js
           node --check ditty-project.js

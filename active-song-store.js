@@ -1,7 +1,7 @@
 /* DITTY-CORE03: current song across same-origin pages. Browser-only IndexedDB.
    Original recordings remain unmodified; clips are separate derived WAV files. */
 (function(root){"use strict";
-const DB="ditty_active_song_v1",STORE="records",CHANGE="ditty-active-song-changed",MAX_CHARS=72*1024*1024,MAX_CLIP=32*1024*1024;
+const DB="ditty_active_song_v1",STORE="records",CHANGE="ditty-active-song-changed",MAX_CHARS=144*1024*1024,MAX_CLIP=32*1024*1024;
 let dbPromise=null;
 function open(){
  if(!root.indexedDB)return Promise.reject(Error("Browser project storage is unavailable."));
