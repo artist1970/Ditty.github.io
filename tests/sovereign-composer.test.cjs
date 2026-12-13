@@ -7,9 +7,9 @@ test("artist-provided composer is present and retains main creative workspaces",
  }
 });
 test("all in-document JavaScript compiles",()=>{
- const scripts=[...source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
+ const scripts=[...source.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)].filter(x=>!x[1].includes("src="));
  assert.equal(scripts.length,1);
- assert.doesNotThrow(()=>new vm.Script(scripts[0][1],{filename:"sovereign-composer-inline.js"}));
+ assert.doesNotThrow(()=>new vm.Script(scripts[0][2],{filename:"sovereign-composer-inline.js"}));
 });
 test("import is guarded before loading untrusted project JSON",()=>{
  assert.ok(source.includes("function validateProject(p)"));
