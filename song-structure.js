@@ -6,6 +6,34 @@ function status(message){$("song-status").textContent=message}
 function syncHeader(){plan.title=$("song-name").value.slice(0,140);const tempo=Number($("song-tempo").value);if(Number.isInteger(tempo)&&tempo>=40&&tempo<=240)plan.tempo=tempo;plan.timeSignature=$("song-meter").value}
 function estimate(){const seconds=model.estimateSeconds(plan),m=Math.floor(seconds/60),s=String(Math.floor(seconds%60)).padStart(2,"0");$("song-bars").textContent=model.lengthBars(plan)+" bars";$("song-duration").textContent="Estimated: "+m+":"+s}
 function clear(node){node.replaceChildren()}
+function renderTimeline(){
+ const ruler=$("timeline-ruler"),track=$("timeline-track");clear(ruler);clear(track);
+ const sections=model.timeline(plan),total=model.lengthBars(plan);
+ if(!sections.length){const p=document.createElement("p");p.textContent="Add a section to begin the song map.";track.append(p);ruler.textContent="No sections";return}
+ const minWidth=Math.max(720,total*14);
+ ruler.style.minWidth=minWidth+"px";track.style.minWidth=minWidth+"px";
+ const markers=document.createElement("div");markers.className="ruler-markers";
+ const ticks=new Set([1,...sections.map(x=>x.startBar),total+1]);
+ for(const bar of [...ticks].sort((a,b)=>a-b)){const tick=document.createElement("span");tick.className="ruler-tick";tick.textContent=bar===total+1?"End":String(bar);tick.style.left=((bar-1)/total*100)+"%";markers.append(tick)}
+ ruler.append(markers);
+ const strip=document.createElement("div");strip.className="timeline-strip";
+ for(const section of sections){
+  const tile=document.createElement("button");tile.type="button";tile.className="timeline-tile";
+  tile.style.flexGrow=String(section.bars);tile.style.flexBasis="0";
+  const type=document.createElement("span");type.className="timeline-type";type.textContent=section.type;
+  const label=document.createElement("span");label.className="timeline-name";label.textContent=section.label||section.type;
+  const bars=document.createElement("span");bars.className="timeline-bars";bars.textContent=section.bars+" bars";
+  tile.title=section.label+" · Bars "+section.startBar+"–"+section.endBar;
+  tile.setAttribute("aria-label",section.label+"; bars "+section.startBar+" to "+section.endBar+". Jump to section editor.");
+  tile.addEventListener("click",()=>{
+   $("timeline-selection").textContent=section.label+" · Bars "+section.startBar+"–"+section.endBar+" · "+section.bars+" bars.";
+   const editor=document.getElementById("editor-"+section.id);
+   if(editor){editor.scrollIntoView({behavior:"smooth",block:"center"});editor.querySelector("input,select,textarea")?.focus({preventScroll:true})}
+  });
+  tile.append(type,label,bars);strip.append(tile)
+ }
+ track.append(strip);
+}
 function control(tag,label,value,onInput,options){
  const field=document.createElement("div"),l=document.createElement("label"),id="field-"+Math.random().toString(36).slice(2);
  l.htmlFor=id;l.textContent=label;const el=document.createElement(tag);el.id=id;
@@ -17,10 +45,10 @@ function control(tag,label,value,onInput,options){
 function render(){
  const area=$("song-sections");clear(area);
  plan.sections.forEach((s,i)=>{
- const card=document.createElement("article");card.className="panel song-section";
- const type=control("select","Type",s.type,value=>{s.type=value;dirty=true;status("Arrangement changed. Download to preserve it.")},model.TYPES);
- const name=control("input","Section name",s.label,value=>{s.label=value.slice(0,80);dirty=true;status("Arrangement changed. Download to preserve it.")});
- const bars=control("input","Bars",s.bars,value=>{const n=Number(value);if(Number.isInteger(n)&&n>=1&&n<=128){s.bars=n;estimate();dirty=true;status("Section length updated.")}});
+ const card=document.createElement("article");card.className="panel song-section";card.id="editor-"+s.id;
+ const type=control("select","Type",s.type,value=>{s.type=value;renderTimeline();dirty=true;status("Arrangement changed. Download to preserve it.")},model.TYPES);
+ const name=control("input","Section name",s.label,value=>{s.label=value.slice(0,80);renderTimeline();dirty=true;status("Arrangement changed. Download to preserve it.")});
+ const bars=control("input","Bars",s.bars,value=>{const n=Number(value);if(Number.isInteger(n)&&n>=1&&n<=128){s.bars=n;estimate();renderTimeline();dirty=true;status("Section length updated.")}});
  const notes=control("textarea","Creative notes",s.notes,value=>{s.notes=value.slice(0,2000);dirty=true;status("Notes updated. Download to preserve them.")});
  notes.className="notes-cell";notes.querySelector("textarea").maxLength=2000;
  const buttons=document.createElement("div");buttons.className="section-buttons";
@@ -32,7 +60,7 @@ function render(){
  btn("Remove",()=>{plan.sections.splice(i,1);render();dirty=true;status("Section removed.")});
  card.append(type,name,bars,notes,buttons);area.append(card)
  });
- estimate();
+ estimate();renderTimeline();
 }
 $("song-name").addEventListener("input",()=>{syncHeader();dirty=true;status("Title updated.")});
 $("song-tempo").addEventListener("change",()=>{const x=Number($("song-tempo").value);if(!Number.isInteger(x)||x<40||x>240){$("song-tempo").value=String(plan.tempo);status("Choose a tempo from 40 to 240 BPM.");return}syncHeader();estimate();dirty=true;status("Tempo updated.")});
