@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171817">
+<title>Ditty — Samples & Sound Design Lab</title>
+<style>
+:root{--bg:#171817;--panel:#20221f;--panel2:#282a26;--line:#3b3d35;--gold:#c7a66a;--gold2:#e0c58e;--cream:#eee9dc;--muted:#aaa99e;--green:#9bb88e;--red:#d47e70;--radius:7px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--cream);font:16px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button,.filebtn{cursor:pointer;color:inherit;border:1px solid var(--line);background:#292b27;border-radius:7px;padding:8px 11px}button:hover,.filebtn:hover{border-color:var(--gold);color:var(--gold2)}button.primary{background:var(--gold);color:#191a17;border-color:var(--gold);font-weight:700}button.danger{border-color:#80534c;color:#e3a397}button:disabled{opacity:.4;cursor:not-allowed}
+input,select{background:#171916;color:var(--cream);border:1px solid var(--line);border-radius:7px;padding:8px;min-width:0}input[type=range]{padding:0;accent-color:var(--gold)}input[type=checkbox]{accent-color:var(--gold)}
+header{min-height:66px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:10px 22px;gap:15px;background:#1b1d1a;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--cream)}.mark{width:34px;height:34px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font:22px Georgia}.brand strong{font:600 21px Georgia;letter-spacing:2px}.brand small{display:block;color:var(--muted);font-size:16px;letter-spacing:2px}
+.links,.actions,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.links a{color:var(--gold2);text-decoration:none;padding:5px}.status{color:var(--green);font-size:16px}
+.layout{display:grid;grid-template-columns:218px minmax(0,1fr);min-height:calc(100vh - 66px)}aside{border-right:1px solid var(--line);padding:18px 12px;background:#1b1d1a}aside a{display:block;text-decoration:none;color:#c9c6ba;padding:10px;border-radius:7px;margin:3px 0}aside a.active{background:#343127;border:1px solid #62543a;color:var(--gold2)}.navlabel{font-size:16px;color:var(--muted);letter-spacing:1.6px;padding:14px 10px 5px}
+main{padding:22px;max-width:1600px;width:100%;margin:auto}.head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:16px}.eyebrow{color:var(--gold);font-size:16px;letter-spacing:2px;text-transform:uppercase}.head h1{font:clamp(29px,4vw,43px) Georgia;margin:3px 0}.sub,.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:15px;margin-bottom:14px}.panel h2,.panel h3{margin:0 0 11px;font:19px Georgia;color:var(--gold2)}.panel h3{font-size:17px}.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px}.s8{grid-column:span 8}.s6{grid-column:span 6}.s4{grid-column:span 4}.s12{grid-column:span 12}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field label,.label{font-size:16px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}.field input,.field select{width:100%}.small{font-size:16px}.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.toolbar button{padding:7px 9px}.transport{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.time{font-variant-numeric:tabular-nums;color:var(--gold2);min-width:92px}.wavebox{background:#141612;border:1px solid var(--line);border-radius:7px;overflow:hidden;position:relative}.wavebox canvas{display:block;width:100%;height:190px;touch-action:pan-y;cursor:crosshair}.wavefoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 9px;border-top:1px solid var(--line);font-size:16px;color:var(--muted)}.rangegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.controlgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.library{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto}.libitem{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;background:#191b18;border:1px solid var(--line);border-radius:7px}.libitem.selected{border-color:var(--gold);background:#302b20}.libname{min-width:0;overflow-wrap:anywhere}.libname b{display:block}.libname small{color:var(--muted)}.meter{height:6px;background:#111;border-radius:20px;overflow:hidden}.meter i{display:block;height:100%;background:var(--gold);width:0}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 8px;font-size:16px;color:var(--muted)}.toast{position:fixed;bottom:18px;right:18px;background:#34372f;border:1px solid var(--gold);padding:11px 15px;border-radius:8px;z-index:20;display:none;max-width:340px}.help{font-size:16px;color:var(--muted);margin:7px 0 0}.separator{height:1px;background:var(--line);margin:12px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.checkbox{display:flex;align-items:center;gap:7px;font-size:16px;color:var(--muted)}.checkbox input{width:17px;height:17px}
+@media(max-width:980px){.layout{grid-template-columns:1fr}aside{display:flex;overflow:auto;gap:4px;padding:7px;border-right:0;border-bottom:1px solid var(--line)}.navlabel{display:none}aside a{white-space:nowrap;margin:0}.s8,.s6,.s4{grid-column:span 12}.controlgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){header{padding:10px 12px}.head{flex-direction:column}main{padding:12px}.controlgrid,.rangegrid,.two{grid-template-columns:1fr}.wavebox canvas{height:155px}}
+:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+/* Embedded in Sovereign Composer: retain one shared top bar and sidebar. */
+html.embedded header,html.embedded aside,html.embedded main>footer{display:none!important}
+html.embedded .layout{display:block;min-height:0}
+html.embedded main{max-width:none;padding:6px 6px 20px}
+html.embedded .panel{border-radius:7px}
+html.embedded .head h1{font-family:Georgia,serif}
+html.embedded .head{gap:16px;flex-wrap:wrap}
+html.embedded .wavebox canvas{height:190px}
+@media(max-width:700px){html.embedded main{padding:5px}html.embedded .head{display:block}}
+</style>
+<script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("embedded");</script>
+</head>
+<body>
+<header>
+ <a class="brand" href="index.html"><span class="mark">♪</span><span><strong>DITTY</strong><small>SOVEREIGN MUSIC STUDIO</small></span></a>
+ <nav class="links" aria-label="Studio"><a href="index.html">Dashboard</a><a href="sovereign-composer.html">Composition</a><a href="multitrack.html">Multitrack</a><a href="song-structure.html">Song structure</a></nav>
+ <div class="actions"><span class="status" id="status">● LOCAL AUDIO LAB</span><button id="importBtn" class="primary">＋ Import audio</button><input id="files" type="file" accept="audio/*" multiple hidden><button id="saveLibrary">Save to library</button></div>
+</header>
+<div class="layout">
+<aside aria-label="Sound tools">
+ <div class="navlabel">SOUND DESIGN</div>
+ <a class="active" href="#editor">Sample editor</a><a href="#processing">Processing rack</a><a href="#slices">Slicing & regions</a><a href="#libraryPanel">Sample library</a>
+ <div class="navlabel">DITTY WORKFLOW</div>
+ <a href="sovereign-composer.html#page-instruments">Instruments</a><a href="sovereign-composer.html#page-compose">Composition</a><a href="multitrack.html">Protected audio projects</a>
+ <p class="help" style="padding:10px">Audio is decoded and processed in this browser. Nothing is uploaded. Save samples to this browser's local library or export files to keep them.</p>
+</aside>
+<main>
+ <section class="head"><div><div class="eyebrow">Bring your own sounds · Edit without losing the source</div><h1>Samples & sound design</h1><div class="sub">A local sample editor for trimming, shaping, slicing, processing and organizing audio.</div></div><div class="toolbar"><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="exportWav" class="primary">Export edited WAV</button></div></section>
+
+ <section class="panel" id="editor">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Sample editor</h2><span class="pill" id="fileInfo">No sample loaded</span></div>
+  <div class="toolbar" style="margin:12px 0">
+   <button id="play">▶ Play selection</button><button id="playAll">▶ Play all</button><button id="stop">■ Stop</button><button id="loop">↻ Loop: Off</button>
+   <span class="time" id="clock">00:00.000</span><span class="muted small" id="selectionReadout">Selection: none</span>
+  </div>
+  <div class="wavebox"><canvas id="wave" width="1400" height="220" aria-label="Audio waveform. Drag to select a region."></canvas><div class="wavefoot"><span>Drag across waveform to select · use selection fields for precise markers</span><span id="zoomRead">Zoom 1.0×</span></div></div>
+  <div class="toolbar" style="margin-top:10px">
+   <button id="zoomOut">− Zoom</button><button id="zoomIn">＋ Zoom</button><button id="fit">Fit sample</button><button id="selectAll">Select all</button><button id="clearSelection">Clear selection</button>
+   <span class="muted small">Edit selection:</span><button id="trim">Crop to selection</button><button id="delete" class="danger">Delete selection</button><button id="silence">Silence</button>
+  </div>
+  <div class="rangegrid" style="margin-top:12px">
+   <div class="field"><label>Selection start (seconds)</label><input id="selStart" type="number" min="0" step=".001" value="0"></div>
+   <div class="field"><label>Selection end (seconds)</label><input id="selEnd" type="number" min="0" step=".001" value="0"></div>
+  </div>
+  <p class="help">Non-destructive selection until you apply an edit. Undo/redo stores recent in-memory audio states. The original imported file remains unchanged on your device.</p>
+ </section>
+
+ <div class="grid">
+  <section class="panel s8" id="processing">
+   <h2>Processing rack</h2>
+   <div class="controlgrid">
+    <div class="field"><label>Output gain</label><input id="gain" type="range" min="0" max="2" step=".01" value="1"><span class="small muted" id="gainVal">1.00×</span></div>
+    <div class="field"><label>Playback rate / pitch</label><input id="rate" type="range" min=".5" max="2" step=".01" value="1"><span class="small muted" id="rateVal">1.00×</span></div>
+    <div class="field"><label>Pan</label><input id="pan" type="range" min="-1" max="1" step=".01" value="0"><span class="small muted" id="panVal">Center</span></div>
+    <div class="field"><label>Normalize target</label><input id="norm" type="range" min=".2" max="1" step=".01" value=".95"><span class="small muted" id="normVal">-0.4 dBFS</span></div>
+   </div>
+   <div class="separator"></div>
+   <div class="controlgrid">
+    <div class="field"><label>Low-pass filter</label><input id="lowpass" type="range" min="500" max="20000" step="100" value="20000"><span class="small muted" id="lowVal">20 kHz</span></div>
+    <div class="field"><label>High-pass filter</label><input id="highpass" type="range" min="20" max="5000" step="10" value="20"><span class="small muted" id="highVal">20 Hz</span></div>
+    <div class="field"><label>Compressor</label><input id="compress" type="range" min="0" max="1" step=".01" value="0"><span class="small muted" id="compVal">Off</span></div>
+    <div class="field"><label>Reverb send</label><input id="reverb" type="range" min="0" max="1" step=".01" value="0"><span class="small muted" id="revVal">Off</span></div>
+   </div>
+   <div class="separator"></div>
+   <div class="row">
+    <button id="normalize">Normalize</button><button id="fadeIn">Fade in</button><button id="fadeOut">Fade out</button><button id="reverse">Reverse</button><button id="removeDC">Remove DC offset</button><button id="duplicate">Duplicate sample</button>
+   </div>
+   <p class="help">Gain, pan, filters, compression and reverb are audition controls. Normalize, fades, reverse and DC removal create an edited audio buffer and can be undone.</p>
+  </section>
+  <section class="panel s4">
+   <h3>Sample details</h3>
+   <div class="row" style="justify-content:space-between"><span class="muted">Duration</span><b id="duration">—</b></div>
+   <div class="row" style="justify-content:space-between"><span class="muted">Sample rate</span><b id="sampleRate">—</b></div>
+   <div class="row" style="justify-content:space-between"><span class="muted">Channels</span><b id="channels">—</b></div>
+   <div class="row" style="justify-content:space-between"><span class="muted">Peak</span><b id="peak">—</b></div>
+   <div class="row" style="justify-content:space-between"><span class="muted">RMS</span><b id="rms">—</b></div>
+   <div class="separator"></div>
+   <div class="field"><label>Rename sample</label><input id="rename" type="text" placeholder="Sample name"></div>
+   <button id="applyRename" style="margin-top:8px">Apply name</button>
+   <div class="separator"></div>
+   <div class="field"><label>Export output</label><div class="pill">WAV · 16-bit PCM</div></div>
+   <p class="help">The edited sample exports locally as a 16-bit PCM WAV file. Playback controls are for auditioning; apply destructive edits before export when you want them permanently printed into the audio.</p>
+  </section>
+ </div>
+
+ <div class="grid">
+  <section class="panel s8" id="slices">
+   <h2>Slicing & regions</h2>
+   <div class="controlgrid">
+    <div class="field"><label>Slice count</label><input id="sliceCount" type="number" min="2" max="64" value="8"></div>
+    <div class="field"><label>Snap grid</label><select id="snap"><option value="off">Off</option><option value="4">4 divisions</option><option value="8">8 divisions</option><option value="16" selected>16 divisions</option><option value="32">32 divisions</option></select></div>
+    <div class="field"><label>Region name prefix</label><input id="regionPrefix" value="Slice"></div>
+    <div class="field"><label>Loop crossfade (ms)</label><input id="crossfade" type="number" min="0" max="100" value="5"></div>
+   </div>
+   <div class="toolbar" style="margin-top:10px"><button id="makeSlices">Create even slices</button><button id="makeTransientSlices">Detect transients (basic)</button><button id="exportSlices">Export all slices</button></div>
+   <div id="regions" class="library" style="margin-top:12px"><p class="muted small">Create slices to see editable regions here.</p></div>
+  </section>
+  <section class="panel s4">
+   <h3>Sample audition</h3>
+   <div class="field"><label>Preview volume</label><input id="previewVol" type="range" min="0" max="1" step=".01" value=".8"></div>
+   <label class="checkbox"><input id="autoNormalize" type="checkbox"> Normalize on import</label>
+   <label class="checkbox"><input id="loopSelection" type="checkbox"> Loop selected region</label>
+   <label class="checkbox"><input id="snapSelection" type="checkbox" checked> Snap selection to grid</label>
+   <div class="separator"></div>
+   <h3>Quick actions</h3>
+   <div class="row"><button id="zeroCross">Find nearest zero crossing</button><button id="markIn">Set start marker</button><button id="markOut">Set end marker</button></div>
+  </section>
+ </div>
+
+ <section class="panel" id="libraryPanel">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Local sample library</h2><div class="toolbar"><button id="refreshLibrary">Refresh</button><button id="clearLibrary" class="danger">Clear library</button></div></div>
+  <p class="help">This local sample library is separate from Sovereign Composer’s editable composition and from the protected .ditty archive. Samples saved here are stored in this browser using IndexedDB. They remain on this device and are not included in your .ditty project unless separately exported and attached.</p>
+  <div id="library" class="library" style="margin-top:10px"><p class="muted">No saved samples yet.</p></div>
+ </section>
+ <footer class="help" style="text-align:center;padding:14px">DITTY · Local-first sample editing · Original recordings remain protected in Multitrack · <a href="index.html" style="color:var(--gold2)">Back to Studio Dashboard</a></footer>
+</main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(()=>{"use strict";
+const $=s=>document.querySelector(s),canvas=$("#wave"),ctx=canvas.getContext("2d");
+let ac=null,buffer=null,original=null,name="",fileBlob=null,source=null,playTimer=null,loopOn=false,selection=null,zoom=1,viewStart=0,regions=[],history=[],future=[],drag=null,db=null,recordDest=null,mediaRec=null,recChunks=[];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3000)};
+function audio(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A){toast("Web Audio is not supported in this browser.");return null}ac=new A}if(ac.state==="suspended")ac.resume();return ac}
+function fmt(s){s=Math.max(0,s);return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(Math.floor(s%60)).padStart(2,"0")}.${String(Math.floor(s%1*1000)).padStart(3,"0")}`}
+function dur(){return buffer?buffer.duration:0}
+function cloneBuffer(b){const a=audio(),c=a.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let i=0;i<b.numberOfChannels;i++)c.copyToChannel(b.getChannelData(i),i);return c}
+function pushHistory(){if(!buffer)return;history.push(cloneBuffer(buffer));if(history.length>8)history.shift();future=[]}
+function setBuffer(b,label){stop();buffer=b;name=label||name||"Untitled sample";selection={start:0,end:b.duration};regions=[];history=[];future=[];updateInfo();draw();$("#rename").value=name;$("#status").textContent="● SAMPLE LOADED"}
+function selectedRange(){if(!buffer)return null;const s=selection?clamp(selection.start,0,dur()):0,e=selection?clamp(selection.end,s,dur()):dur();return {start:s,end:e}}
+function draw(){const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle="#141612";ctx.fillRect(0,0,w,h);if(!buffer){ctx.fillStyle="#aaa99e";ctx.font="18px system-ui";ctx.fillText("Import an audio file to begin editing",24,110);return}
+ const ch=buffer.getChannelData(0),visible=dur()/zoom,start=Math.min(viewStart,Math.max(0,dur()-visible)),end=start+visible,from=Math.floor(start*buffer.sampleRate),to=Math.min(ch.length,Math.ceil(end*buffer.sampleRate)),mid=h/2;
+ ctx.strokeStyle="#34372f";ctx.lineWidth=1;for(let i=0;i<=8;i++){const x=i*w/8;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}ctx.strokeStyle="#4c493e";ctx.beginPath();ctx.moveTo(0,mid);ctx.lineTo(w,mid);ctx.stroke();
+ const step=Math.max(1,Math.floor((to-from)/w));ctx.strokeStyle="#c7a66a";ctx.beginPath();for(let x=0;x<w;x++){let lo=1,hi=-1;const a=from+x*step,b=Math.min(to,a+step);for(let i=a;i<b;i++){const v=ch[i];if(v<lo)lo=v;if(v>hi)hi=v}if(lo===1&&hi===-1)lo=hi=0;ctx.moveTo(x,mid+lo*(h*.43));ctx.lineTo(x,mid+hi*(h*.43))}ctx.stroke();
+ const xAt=t=>(t-start)/visible*w;
+ if(selection){const a=xAt(selection.start),b=xAt(selection.end);ctx.fillStyle="rgba(199,166,106,.18)";ctx.fillRect(a,0,b-a,h);ctx.strokeStyle="#e0c58e";ctx.lineWidth=2;ctx.strokeRect(a,1,b-a,h-2)}
+ regions.forEach((r,i)=>{ctx.strokeStyle="#83a88a";ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(xAt(r.start),0);ctx.lineTo(xAt(r.start),h);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#9bb88e";ctx.font="12px system-ui";ctx.fillText(String(i+1),xAt(r.start)+4,14)});
+ ctx.fillStyle="#aaa99e";ctx.font="11px system-ui";ctx.fillText(fmt(start),8,h-8);ctx.fillText(fmt(end),w-75,h-8);
+ $("#zoomRead").textContent=`Zoom ${zoom.toFixed(1)}×`;$("#selectionReadout").textContent=selection?`Selection: ${fmt(selection.start)} – ${fmt(selection.end)}`:"Selection: none";
+}
+function updateInfo(){if(!buffer)return;let peak=0,sum=0,count=0;for(let c=0;c<buffer.numberOfChannels;c++){const d=buffer.getChannelData(c);for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>peak)peak=v;sum+=d[i]*d[i];count++}}$("#fileInfo").textContent=name;$("#duration").textContent=fmt(dur());$("#sampleRate").textContent=buffer.sampleRate.toLocaleString()+" Hz";$("#channels").textContent=buffer.numberOfChannels;$("#peak").textContent=peak.toFixed(4);$("#rms").textContent=Math.sqrt(sum/Math.max(1,count)).toFixed(4);$("#selStart").max=dur();$("#selEnd").max=dur();if(selection){$("#selStart").value=selection.start.toFixed(3);$("#selEnd").value=selection.end.toFixed(3)}}
+async function importFiles(files){const a=audio();if(!a)return;for(const f of files){try{if(f.size>32*1024*1024)throw Error("File exceeds 32 MiB sample limit.");const b=await a.decodeAudioData(await f.arrayBuffer());if(b.duration>180||b.numberOfChannels>2)throw Error("Sample must be at most 3 minutes and mono or stereo.");let next=cloneBuffer(b);if($("#autoNormalize").checked)next=normalized(next,.95);setBuffer(next,f.name);fileBlob=f;toast(`Imported ${f.name}`)}catch(e){toast(`Could not decode ${f.name}: ${e.message}`)}}}
+function stop(){if(source){try{source.stop()}catch(e){}source=null}clearInterval(playTimer);playTimer=null;$("#play").textContent="▶ Play selection";$("#playAll").textContent="▶ Play all"}
+function buildPreviewGraph(){const a=audio(),src=a.createBufferSource(),gain=a.createGain(),pan=a.createStereoPanner(),low=a.createBiquadFilter(),high=a.createBiquadFilter(),comp=a.createDynamicsCompressor(),rev=a.createConvolver(),wet=a.createGain();src.buffer=buffer;src.playbackRate.value=+$("#rate").value;gain.gain.value=+$("#gain").value*+$("#previewVol").value;pan.pan.value=+$("#pan").value;low.type="lowpass";low.frequency.value=+$("#lowpass").value;high.type="highpass";high.frequency.value=+$("#highpass").value;comp.threshold.value=-24;comp.ratio.value=1+(+$("#compress").value)*11;const impulse=a.createBuffer(2,a.sampleRate*.8,a.sampleRate);for(let c=0;c<2;c++){const d=impulse.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}rev.buffer=impulse;wet.gain.value=+$("#reverb").value;src.connect(gain);gain.connect(pan);pan.connect(high);high.connect(low);low.connect(comp);comp.connect(a.destination);low.connect(rev);rev.connect(wet);wet.connect(a.destination);return src}
+function play(all=false){if(!buffer)return toast("Import a sample first.");stop();const a=audio();if(!a)return;const r=all?{start:0,end:dur()}:selectedRange();source=buildPreviewGraph();const rate=+$("#rate").value;const startOffset=r.start;const length=(r.end-r.start)/rate;const when=a.currentTime+.03;source.start(when,startOffset,r.end-r.start);source.onended=()=>{if(!loopOn){stop();$("#clock").textContent=fmt(r.end)}};let started=performance.now();playTimer=setInterval(()=>{const t=r.start+((performance.now()-started)/1000)*rate;$("#clock").textContent=fmt(Math.min(t,r.end));if(loopOn&&t>=r.end){stop();play(all)}},35);$("#"+(all?"playAll":"play")).textContent="Ⅱ Playing"}
+function editBuffer(fn){if(!buffer)return toast("Import a sample first.");pushHistory();buffer=fn(cloneBuffer(buffer));selection={start:0,end:dur()};regions=[];updateInfo();draw()}
+function cutBuffer(start,end,keep=false){const b=buffer,a=audio(),s=Math.floor(start*b.sampleRate),e=Math.floor(end*b.sampleRate),n=keep?e-s:b.length-(e-s);if(n<1)throw Error("Selection is empty.");const out=a.createBuffer(b.numberOfChannels,n,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c),o=out.getChannelData(c);if(keep)o.set(d.slice(s,e));else{o.set(d.slice(0,s),0);o.set(d.slice(e),s)}}return out}
+function normalized(b,target){let peak=0;for(let c=0;c<b.numberOfChannels;c++)for(const v of b.getChannelData(c))peak=Math.max(peak,Math.abs(v));if(!peak)return b;const k=target/peak;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=k}return b}
+function exportWavBuffer(b,filename){const channels=b.numberOfChannels,len=b.length,ab=new ArrayBuffer(44+len*channels*2),v=new DataView(ab),write=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};write(0,"RIFF");v.setUint32(4,36+len*channels*2,true);write(8,"WAVE");write(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);v.setUint32(24,b.sampleRate,true);v.setUint32(28,b.sampleRate*channels*2,true);v.setUint16(32,channels*2,true);v.setUint16(34,16,true);write(36,"data");v.setUint32(40,len*channels*2,true);let o=44;for(let i=0;i<len;i++)for(let c=0;c<channels;c++){const x=clamp(b.getChannelData(c)[i],-1,1);v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}download(filename,new Blob([ab],{type:"audio/wav"}))}
+function download(filename,blob){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200)}
+function updateRange(){if(!buffer)return;let s=clamp(+$("#selStart").value||0,0,dur()),e=clamp(+$("#selEnd").value||dur(),0,dur());if(e<s)[s,e]=[e,s];selection={start:s,end:e};draw()}
+function xTime(x){const rect=canvas.getBoundingClientRect(),ratio=(x-rect.left)/rect.width,visible=dur()/zoom;return clamp(viewStart+ratio*visible,0,dur())}
+canvas.addEventListener("pointerdown",e=>{if(!buffer)return;canvas.setPointerCapture(e.pointerId);const t=xTime(e.clientX);drag={start:t,last:t};selection={start:t,end:t};draw()});
+canvas.addEventListener("pointermove",e=>{if(!drag)return;const t=xTime(e.clientX);drag.last=t;let s=Math.min(drag.start,t),en=Math.max(drag.start,t);if($("#snapSelection").checked){const divisions=+$("#snap").value;if(divisions){const beat=dur()/divisions;s=Math.round(s/beat)*beat;en=Math.round(en/beat)*beat}}selection={start:s,end:Math.max(s+.001,en)};draw();updateInfo()});
+canvas.addEventListener("pointerup",()=>{drag=null;updateInfo()});
+$("#importBtn").onclick=()=>$("#files").click();$("#files").onchange=e=>{importFiles(e.target.files);e.target.value=""};
+$("#play").onclick=()=>play(false);$("#playAll").onclick=()=>play(true);$("#stop").onclick=stop;$("#loop").onclick=()=>{loopOn=!loopOn;$("#loop").textContent="↻ Loop: "+(loopOn?"On":"Off")};
+$("#zoomIn").onclick=()=>{zoom=Math.min(16,zoom*1.5);draw()};$("#zoomOut").onclick=()=>{zoom=Math.max(1,zoom/1.5);draw()};$("#fit").onclick=()=>{zoom=1;viewStart=0;draw()};$("#selectAll").onclick=()=>{if(buffer){selection={start:0,end:dur()};updateInfo();draw()}};$("#clearSelection").onclick=()=>{selection=null;draw()};
+$("#selStart").onchange=updateRange;$("#selEnd").onchange=updateRange;
+$("#trim").onclick=()=>{const r=selectedRange();if(r&&r.end-r.start>.001){editBuffer(b=>cutBuffer(r.start,r.end,true));toast("Cropped to selection")}};
+$("#delete").onclick=()=>{const r=selectedRange();if(r&&r.end-r.start>.001){editBuffer(()=>cutBuffer(r.start,r.end,false));toast("Selection deleted")}};
+$("#silence").onclick=()=>{const r=selectedRange();editBuffer(b=>{for(let c=0;c<b.numberOfChannels;c++)b.getChannelData(c).fill(0,Math.floor(r.start*b.sampleRate),Math.floor(r.end*b.sampleRate));return b});toast("Selection silenced")};
+$("#normalize").onclick=()=>{editBuffer(b=>normalized(b,+$("#norm").value));toast("Sample normalized")};
+$("#fadeIn").onclick=()=>{const r=selectedRange();editBuffer(b=>{for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c),s=Math.floor(r.start*b.sampleRate),e=Math.floor(r.end*b.sampleRate),n=Math.max(1,e-s);for(let i=s;i<e;i++)d[i]*=(i-s)/n}return b});toast("Fade in applied")};
+$("#fadeOut").onclick=()=>{const r=selectedRange();editBuffer(b=>{for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c),s=Math.floor(r.start*b.sampleRate),e=Math.floor(r.end*b.sampleRate),n=Math.max(1,e-s);for(let i=s;i<e;i++)d[i]*=(e-i)/n}return b});toast("Fade out applied")};
+$("#reverse").onclick=()=>{editBuffer(b=>{for(let c=0;c<b.numberOfChannels;c++)b.getChannelData(c).reverse();return b});toast("Sample reversed")};
+$("#removeDC").onclick=()=>{editBuffer(b=>{for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);let mean=0;for(const x of d)mean+=x;mean/=d.length;for(let i=0;i<d.length;i++)d[i]-=mean}return b});toast("DC offset removed")};
+$("#duplicate").onclick=()=>{if(buffer){const b=cloneBuffer(buffer);setBuffer(b,name+" copy");toast("Duplicate created")}};
+$("#gain").oninput=e=>$("#gainVal").textContent=(+e.target.value).toFixed(2)+"×";$("#rate").oninput=e=>$("#rateVal").textContent=(+e.target.value).toFixed(2)+"×";$("#pan").oninput=e=>$("#panVal").textContent=+e.target.value===0?"Center":(+e.target.value<0?"L ":"R ")+Math.abs(+e.target.value).toFixed(2);$("#lowpass").oninput=e=>$("#lowVal").textContent=(+e.target.value/1000).toFixed(1)+" kHz";$("#highpass").oninput=e=>$("#highVal").textContent=e.target.value+" Hz";$("#compress").oninput=e=>$("#compVal").textContent=+e.target.value===0?"Off":Math.round(+e.target.value*100)+"%";$("#reverb").oninput=e=>$("#revVal").textContent=+e.target.value===0?"Off":Math.round(+e.target.value*100)+"%";$("#norm").oninput=e=>$("#normVal").textContent=(20*Math.log10(+e.target.value)).toFixed(1)+" dBFS";
+$("#selStart").oninput=updateRange;$("#selEnd").oninput=updateRange;$("#applyRename").onclick=()=>{name=$("#rename").value.trim()||name;$("#fileInfo").textContent=name;toast("Sample renamed")};
+$("#zoomIn").onclick=()=>{zoom=Math.min(20,zoom*1.4);draw()};$("#zoomOut").onclick=()=>{zoom=Math.max(1,zoom/1.4);draw()};
+$("#zeroCross").onclick=()=>{if(!buffer||!selection)return;const d=buffer.getChannelData(0),i=Math.floor(selection.start*buffer.sampleRate);let best=i;for(let k=Math.max(1,i-5000);k<Math.min(d.length-1,i+5000);k++)if(d[k]===0||d[k-1]*d[k]<0){best=k;break}selection.start=best/buffer.sampleRate;updateInfo();draw()};
+$("#markIn").onclick=()=>{if(selection)selection.end=dur(),selection.start=selection.start;updateInfo();draw()};$("#markOut").onclick=()=>{if(selection)selection.start=0,selection.end=selection.end;updateInfo();draw()};
+$("#makeSlices").onclick=()=>{if(!buffer)return toast("Import a sample first.");const n=clamp(+$("#sliceCount").value||8,2,64);regions=Array.from({length:n},(_,i)=>({name:$("#regionPrefix").value+" "+(i+1),start:dur()*i/n,end:dur()*(i+1)/n}));renderRegions();draw()};
+function renderRegions(){$("#regions").innerHTML=regions.map((r,i)=>`<div class="libitem"><div class="libname"><b>${esc(r.name)}</b><small>${fmt(r.start)} – ${fmt(r.end)} · ${(r.end-r.start).toFixed(2)} sec</small></div><div class="toolbar"><button data-region-play="${i}">▶</button><button data-region-export="${i}">Export</button><button data-region-select="${i}">Select</button></div></div>`).join("")||'<p class="muted small">No regions created.</p>';document.querySelectorAll("[data-region-play]").forEach(b=>b.onclick=()=>{const r=regions[+b.dataset.regionPlay];selection={...r};updateInfo();play(false)});document.querySelectorAll("[data-region-select]").forEach(b=>b.onclick=()=>{selection={start:regions[+b.dataset.regionSelect].start,end:regions[+b.dataset.regionSelect].end};updateInfo();draw()});document.querySelectorAll("[data-region-export]").forEach(b=>b.onclick=()=>{const r=regions[+b.dataset.regionExport],tmp=cutBuffer(r.start,r.end,true);exportWavBuffer(tmp,r.name+".wav")})}
+$("#makeTransientSlices").onclick=()=>{if(!buffer)return;const d=buffer.getChannelData(0),rms=[],windowSize=Math.max(128,Math.floor(buffer.sampleRate*.01));for(let i=0;i<d.length;i+=windowSize){let sum=0;for(let j=i;j<Math.min(d.length,i+windowSize);j++)sum+=d[j]*d[j];rms.push(Math.sqrt(sum/windowSize))}const peaks=[];for(let i=1;i<rms.length-1;i++)if(rms[i]>rms[i-1]*1.7&&rms[i]>rms[i+1]&&rms[i]>.015)peaks.push(i*windowSize/buffer.sampleRate);const points=[0,...peaks.slice(0,63),dur()].sort((a,b)=>a-b);regions=points.slice(0,-1).map((x,i)=>({name:"Transient "+(i+1),start:x,end:points[i+1]})).filter(x=>x.end-x.start>.025);renderRegions();draw();toast("Basic transient regions detected")};
+$("#exportSlices").onclick=()=>{if(!regions.length)return toast("Create slices first.");regions.forEach((r,i)=>{const b=cutBuffer(r.start,r.end,true);exportWavBuffer(b,r.name.replace(/[^a-z0-9_-]/gi,"_")+".wav")})};
+$("#exportWav").onclick=()=>{if(!buffer)return toast("Import a sample first.");exportWavBuffer(buffer,name.replace(/\.[^.]+$/,"")+"_edited.wav")};
+$("#undo").onclick=()=>{if(!history.length)return toast("Nothing to undo.");future.push(cloneBuffer(buffer));buffer=history.pop();selection={start:0,end:dur()};updateInfo();draw();toast("Undo")};
+$("#redo").onclick=()=>{if(!future.length)return toast("Nothing to redo.");history.push(cloneBuffer(buffer));buffer=future.pop();selection={start:0,end:dur()};updateInfo();draw();toast("Redo")};
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open("ditty_sample_library_v1",1);req.onupgradeneeded=()=>req.result.createObjectStore("samples",{keyPath:"id"});req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error)})}
+async function saveLibrary(){if(!buffer)return toast("Import a sample first.");try{await openDB();const wav=wavBlob(buffer);const item={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,blob:wav,created:new Date().toISOString(),duration:dur(),sampleRate:buffer.sampleRate,channels:buffer.numberOfChannels};await new Promise((res,rej)=>{const tx=db.transaction("samples","readwrite");tx.objectStore("samples").put(item);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});renderLibrary();toast("Saved to local sample library")}catch(e){toast("Could not save library item: "+e.message)}}
+function wavBlob(b){const channels=b.numberOfChannels,len=b.length,ab=new ArrayBuffer(44+len*channels*2),v=new DataView(ab),write=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};write(0,"RIFF");v.setUint32(4,36+len*channels*2,true);write(8,"WAVE");write(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);v.setUint32(24,b.sampleRate,true);v.setUint32(28,b.sampleRate*channels*2,true);v.setUint16(32,channels*2,true);v.setUint16(34,16,true);write(36,"data");v.setUint32(40,len*channels*2,true);let o=44;for(let i=0;i<len;i++)for(let c=0;c<channels;c++){const x=clamp(b.getChannelData(c)[i],-1,1);v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}return new Blob([ab],{type:"audio/wav"})}
+async function renderLibrary(){try{await openDB();const items=await new Promise((res,rej)=>{const tx=db.transaction("samples","readonly"),q=tx.objectStore("samples").getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});$("#library").innerHTML=items.map(x=>`<div class="libitem"><div class="libname"><b>${x.name.replace(/[&<>"]/g,"")}</b><small>${fmt(x.duration)} · ${x.sampleRate} Hz · ${new Date(x.created).toLocaleDateString()}</small></div><div class="toolbar"><button data-load="${x.id}">Load</button><button data-download="${x.id}">Download</button><button data-remove="${x.id}" class="danger">Delete</button></div></div>`).join("")||'<p class="muted">No saved samples yet.</p>';for(const b of document.querySelectorAll("[data-load]"))b.onclick=async()=>{const x=items.find(z=>z.id===b.dataset.load);setBuffer(await audio().decodeAudioData(await x.blob.arrayBuffer()),x.name);toast("Loaded from local library")};for(const b of document.querySelectorAll("[data-download]"))b.onclick=()=>{const x=items.find(z=>z.id===b.dataset.download);download(x.name.replace(/\.[^.]+$/,"")+".wav",x.blob)};for(const b of document.querySelectorAll("[data-remove]"))b.onclick=async()=>{const tx=db.transaction("samples","readwrite");tx.objectStore("samples").delete(b.dataset.remove);tx.oncomplete=renderLibrary}}catch(e){$("#library").innerHTML='<p class="muted">IndexedDB is unavailable in this browser.</p>'}}
+$("#saveLibrary").onclick=saveLibrary;$("#refreshLibrary").onclick=renderLibrary;$("#clearLibrary").onclick=async()=>{if(!confirm("Delete every saved sample from this browser's Ditty library?"))return;await openDB();const tx=db.transaction("samples","readwrite");tx.objectStore("samples").clear();tx.oncomplete=renderLibrary};
+canvas.addEventListener("dblclick",()=>{if(selection)play(false)});
+$("#status").title="Local browser processing. No upload service is connected.";
+draw();renderLibrary();
+})();
+</script>
+</body></html>
