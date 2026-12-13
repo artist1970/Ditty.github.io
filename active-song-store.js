@@ -31,14 +31,15 @@ const get=key=>operation("readonly",key);
 const set=(key,value)=>operation("readwrite",key,{key,...value});
 function signal(kind="project"){try{root.dispatchEvent(new CustomEvent(CHANGE,{detail:{kind}}));if(root.BroadcastChannel){const channel=new BroadcastChannel(CHANGE);channel.postMessage({kind,updated:true});channel.close()}}catch{}}
 function limitedText(value){if(typeof value!=="string"||value.length>MAX_CHARS)throw Error("Project exceeds local session limit.");return value}
+function songIdentity(text){const raw=JSON.parse(text),a=raw.tracks||{};const voice=a.voice?.asset?.sha256||"",music=a.music?.asset?.sha256||"";return (voice||music)?("audio:"+voice+":"+music):("composition:"+String(raw.title||raw.composition?.project?.name||"Untitled").toLowerCase().slice(0,140));}
 async function saveProjectText(text){
  limitedText(text);
  if(!root.DittyProjectCodec)throw Error("Project verification module unavailable.");
  const parsed=await root.DittyProjectCodec.decode(text);
- await set("project",{text,revision:Date.now()+"-"+Math.random().toString(36).slice(2),title:parsed.title||"Untitled",updatedAt:new Date().toISOString()});
+ await set("project",{text,revision:Date.now()+"-"+Math.random().toString(36).slice(2),songId:songIdentity(text),title:parsed.title||"Untitled",updatedAt:new Date().toISOString()});
  signal();return parsed;
 }
-async function loadProject(){const value=await get("project");return value?{text:value.text,revision:value.revision,title:value.title}:null}
+async function loadProject(){const value=await get("project");return value?{text:value.text,revision:value.revision,songId:value.songId||songIdentity(value.text),title:value.title}:null}
 async function clearProject(){await operation("readwrite","project",null);await operation("readwrite","target",null);signal()}
 async function saveTarget(kind,start,end){
  if(!["voice","music"].includes(kind)||!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start)throw Error("Choose a valid original audio track and time selection.");
@@ -53,13 +54,14 @@ async function saveClip({name,blob,kind,start,end}){
  const current=await loadProject();if(!current)throw Error("No current song selected.");
  const existing=await listClips();if(existing.length>=20)throw Error("Current song has 20 derived clips. Delete an old clip before saving another.");
  const id="clip-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
- await set(id,{name:String(name||"Edited passage").slice(0,140),blob,kind:kind||"edited",start:Number(start)||0,end:Number(end)||0,projectRevision:current.revision,createdAt:new Date().toISOString()});
+ await set(id,{name:String(name||"Edited passage").slice(0,140),blob,kind:kind||"edited",start:Number(start)||0,end:Number(end)||0,projectRevision:current.revision,songId:current.songId,createdAt:new Date().toISOString()});
  signal("clip");return id;
 }
 async function listClips(){
+ const current=await loadProject();if(!current)return [];
  const db=await open();return new Promise((resolve,reject)=>{
   const tx=db.transaction(STORE,"readonly"),q=tx.objectStore(STORE).getAll();
-  q.onsuccess=()=>resolve((q.result||[]).filter(v=>v.key.startsWith("clip-")).map(({key,name,blob,kind,createdAt,start,end,projectRevision})=>({key,name,blob,kind,createdAt,start,end,projectRevision})).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,20));
+  q.onsuccess=()=>resolve((q.result||[]).filter(v=>v.key.startsWith("clip-")&&v.songId===current.songId).map(({key,name,blob,kind,createdAt,start,end,projectRevision})=>({key,name,blob,kind,createdAt,start,end,projectRevision})).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,20));
   q.onerror=()=>reject(q.error);
  });
 }
