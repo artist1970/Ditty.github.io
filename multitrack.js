@@ -34,7 +34,7 @@ const projectStatus=message=>$("project-status").textContent=message;
 let projectBusy=false;
 let attachedStructure=null;
 let attachedComposition=null;
-function showComposition(){const c=attachedComposition; $("composition-status").textContent=c?("Attached "+c.project.name+" · "+c.project.tracks.length+" synth tracks · "+c.project.sections.length+" sections. Source audio is separate."):"No editable composition attached.";$("composition-download").disabled=!c;$("composition-remove").disabled=!c;$("synth-render").disabled=!c;$("synth-clear").disabled=!tracks.synth.buffer;}
+function showComposition(){const c=attachedComposition; $("composition-status").textContent=c?("Attached "+c.project.name+" · "+c.project.tracks.length+" synth tracks · "+c.project.sections.length+" sections. Source audio is separate."):"No editable composition attached.";$("composition-download").disabled=!c;$("composition-map").disabled=!c;$("composition-remove").disabled=!c;$("synth-render").disabled=!c;$("synth-clear").disabled=!tracks.synth.buffer;}
 function showStructure(){const plan=attachedStructure; $("structure-status").textContent=plan?("Attached: "+plan.title+" · "+plan.sections.length+" sections · "+plan.tempo+" BPM. This plan is descriptive and does not edit the audio."):"No song structure attached."; $("structure-remove").disabled=!plan;$("structure-download").disabled=!plan;window.DittyPlaybackMap?.reset();window.DittyPlaybackMap?.render(plan,duration());}
 function updateVoiceLock(){const locked=$("voice-lock").checked&&!!tracks.voice.file;$("voice-file").disabled=locked;$("voice-file").title=locked?"Uncheck the source lock to replace the original vocal file.":""}
 $("voice-lock").addEventListener("change",updateVoiceLock);
@@ -99,6 +99,12 @@ showStructure();
 $("composition-attach").addEventListener("change",async event=>{
  const file=event.target.files?.[0];event.target.value="";if(!file||projectBusy)return;
  try{if(file.size>270000)throw Error("Composition JSON exceeds import limit.");const valid=window.DittyCompositionModel.validate(JSON.parse(await file.text()));attachedComposition=valid;stop();tracks.synth={buffer:null,file:null};showComposition();$("synth-info").textContent="Composition attached. Render synth to hear it alongside original audio.";refresh();projectStatus("Editable composition attached. Download the .ditty project to preserve it.")}catch(e){projectStatus("Composition attachment rejected: "+e.message+". Existing composition unchanged.")}
+});
+$("composition-map").addEventListener("click",()=>{
+ if(!attachedComposition||projectBusy||synthBusy)return;
+ if(attachedStructure&&!window.confirm("Replace the current song map with section names and bar counts from your attached Sovereign Composer? Your previous song-map notes will not be carried into the new map."))return;
+ try{const structure=window.DittyCompositionBridge.toStructure(attachedComposition);attachedStructure=structure;showStructure();projectStatus("Song map updated from Sovereign Composer. Download your .ditty project to preserve the new map. Audio remains untouched.")}
+ catch(e){projectStatus("Song map conversion rejected: "+e.message)}
 });
 $("composition-remove").addEventListener("click",()=>{if(projectBusy||synthBusy||!attachedComposition)return;attachedComposition=null;stop();tracks.synth={buffer:null,file:null};showComposition();$("synth-info").textContent="No synthesized layer loaded.";refresh();projectStatus("Composition detached locally. Download project to save this change.")});
 $("composition-download").addEventListener("click",()=>{if(!attachedComposition||projectBusy||synthBusy)return;download(new Blob([JSON.stringify(attachedComposition,null,2)],{type:"application/json"}),"ditty-composition.ditty-composition");projectStatus("Editable composition downloaded for Sovereign Composer.")});
