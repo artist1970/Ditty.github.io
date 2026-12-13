@@ -27,6 +27,7 @@ const MAP=Object.freeze({
  'hh-piccolo':{label:"Piccolo",folder:"piccolo-mp3"}
 });
 const KEYS=Object.freeze(Object.keys(MAP)),cache=new Map();
+const MAX_CACHE=96;
 function isHarmony(key){return Object.prototype.hasOwnProperty.call(MAP,key)}
 function noteName(midi){
  if(!Number.isInteger(midi)||midi<21||midi>108)throw Error("Instrument note outside supported 88-key range.");
@@ -39,12 +40,17 @@ async function getSample(ctx,key,midi){
  const href=url(key,midi),existing=cache.get(href);
  if(existing)return existing;
  if(!root.fetch)return null;
+ if(cache.size>=MAX_CACHE){const oldest=cache.keys().next().value;cache.delete(oldest);resolved.delete(oldest)}
  const request=(async()=>{
-  const response=await root.fetch(href,{mode:"cors",credentials:"omit"});
-  if(!response.ok)throw Error("Soundfont sample unavailable.");
-  const data=await response.arrayBuffer();
-  if(data.byteLength>3*1024*1024)throw Error("Sample too large.");
-  return ctx.decodeAudioData(data.slice(0));
+  const controller=typeof root.AbortController==="function"?new root.AbortController():null;
+  const abort=controller?setTimeout(()=>controller.abort(),6000):null;
+  try{
+   const response=await root.fetch(href,{mode:"cors",credentials:"omit",...(controller?{signal:controller.signal}:{})});
+   if(!response.ok)throw Error("Soundfont sample unavailable.");
+   const data=await response.arrayBuffer();
+   if(data.byteLength>3*1024*1024)throw Error("Sample too large.");
+   return ctx.decodeAudioData(data.slice(0));
+  }finally{if(abort!==null)clearTimeout(abort)}
  })();
  cache.set(href,request);
  try{return await request}catch(e){cache.delete(href);throw e}
