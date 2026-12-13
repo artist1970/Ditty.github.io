@@ -9,6 +9,7 @@ on:
       - "song-structure.js"
       - "song-structure-model.js"
       - "sovereign-composition-model.js"
+      - "composition-bridge.js"
       - "composition-render.js"
       - "sovereign-composer.html"
       - "multitrack.html"
@@ -27,6 +28,7 @@ on:
       - "song-structure.js"
       - "song-structure-model.js"
       - "sovereign-composition-model.js"
+      - "composition-bridge.js"
       - "composition-render.js"
       - "sovereign-composer.html"
       - "multitrack.html"
@@ -58,6 +60,7 @@ jobs:
           node --check song-structure-model.js
           node --check song-structure.js
           node --check sovereign-composition-model.js
+          node --check composition-bridge.js
           node --check composition-render.js
           node --check ditty-project.js
           node --check multitrack.js
