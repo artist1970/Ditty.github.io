@@ -4,27 +4,27 @@
 (function(root){"use strict";
 const ROOT="https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/";
 const MAP=Object.freeze({
- grand:{label:"Grand Piano",folder:"acoustic_grand_piano-mp3"},
- spinet:{label:"Spinet Piano",folder:"acoustic_grand_piano-mp3"},
- electric:{label:"Electric Piano",folder:"electric_piano_1-mp3"},
- organ:{label:"Organ",folder:"rock_organ-mp3"},
- classical:{label:"Classical Guitar",folder:"acoustic_guitar_nylon-mp3"},
- steelgtr:{label:"Steel Guitar",folder:"acoustic_guitar_steel-mp3"},
- bass:{label:"Upright Bass",folder:"acoustic_bass-mp3"},
- strings:{label:"String Ensemble",folder:"string_ensemble_1-mp3"},
- choir:{label:"Choir Aahs",folder:"choir_aahs-mp3"},
- flute:{label:"Flute",folder:"flute-mp3"},
- clarinet:{label:"Clarinet",folder:"clarinet-mp3"},
- sax:{label:"Alto Sax",folder:"alto_sax-mp3"},
- trumpet:{label:"Trumpet",folder:"trumpet-mp3"},
- trombone:{label:"Trombone",folder:"trombone-mp3"},
- horn:{label:"French Horn",folder:"french_horn-mp3"},
- xylophone:{label:"Xylophone",folder:"xylophone-mp3"},
- marimba:{label:"Marimba",folder:"marimba-mp3"},
- vibraphone:{label:"Vibraphone",folder:"vibraphone-mp3"},
- musicbox:{label:"Music Box",folder:"music_box-mp3"},
- bells:{label:"Tubular Bells",folder:"tubular_bells-mp3"},
- piccolo:{label:"Piccolo",folder:"piccolo-mp3"}
+ 'hh-grand':{label:"Grand Piano",folder:"acoustic_grand_piano-mp3"},
+ 'hh-spinet':{label:"Spinet Piano",folder:"acoustic_grand_piano-mp3"},
+ 'hh-electric':{label:"Electric Piano",folder:"electric_piano_1-mp3"},
+ 'hh-organ':{label:"Organ",folder:"rock_organ-mp3"},
+ 'hh-classical':{label:"Classical Guitar",folder:"acoustic_guitar_nylon-mp3"},
+ 'hh-steelgtr':{label:"Steel Guitar",folder:"acoustic_guitar_steel-mp3"},
+ 'hh-bass':{label:"Upright Bass",folder:"acoustic_bass-mp3"},
+ 'hh-strings':{label:"String Ensemble",folder:"string_ensemble_1-mp3"},
+ 'hh-choir':{label:"Choir Aahs",folder:"choir_aahs-mp3"},
+ 'hh-flute':{label:"Flute",folder:"flute-mp3"},
+ 'hh-clarinet':{label:"Clarinet",folder:"clarinet-mp3"},
+ 'hh-sax':{label:"Alto Sax",folder:"alto_sax-mp3"},
+ 'hh-trumpet':{label:"Trumpet",folder:"trumpet-mp3"},
+ 'hh-trombone':{label:"Trombone",folder:"trombone-mp3"},
+ 'hh-horn':{label:"French Horn",folder:"french_horn-mp3"},
+ 'hh-xylophone':{label:"Xylophone",folder:"xylophone-mp3"},
+ 'hh-marimba':{label:"Marimba",folder:"marimba-mp3"},
+ 'hh-vibraphone':{label:"Vibraphone",folder:"vibraphone-mp3"},
+ 'hh-musicbox':{label:"Music Box",folder:"music_box-mp3"},
+ 'hh-bells':{label:"Tubular Bells",folder:"tubular_bells-mp3"},
+ 'hh-piccolo':{label:"Piccolo",folder:"piccolo-mp3"}
 });
 const KEYS=Object.freeze(Object.keys(MAP)),cache=new Map();
 function isHarmony(key){return Object.prototype.hasOwnProperty.call(MAP,key)}
