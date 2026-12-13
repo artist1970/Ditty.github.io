@@ -3,6 +3,7 @@ name: Ditty public knowledge contract checks
 on:
   pull_request:
     paths:
+      - "tempo-analysis.js"
       - "playback-map-model.js"
       - "playback-map.js"
       - "song-structure.js"
@@ -16,6 +17,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "tempo-analysis.js"
       - "playback-map-model.js"
       - "playback-map.js"
       - "song-structure.js"
@@ -42,6 +44,7 @@ jobs:
           node-version: "22"
       - name: Check JavaScript syntax
         run: |
+          node --check tempo-analysis.js
           node --check playback-map-model.js
           node --check playback-map.js
           node --check song-structure-model.js
