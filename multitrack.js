@@ -1,0 +1,29 @@
+"use strict";
+// DITTY-02: local, non-destructive two-track arrangement. No network calls or source mutation.
+const $=id=>document.getElementById(id);
+const tracks={voice:{buffer:null,file:null},music:{buffer:null,file:null}};
+let context=null,startedAt=0,pausedAt=0,playing=false,nodes=[],tick=0,endTimer=0;
+const status=text=>$("mix-status").textContent=text;
+function duration(){return Math.max(0,...Object.values(tracks).map(t=>t.buffer?.duration||0))}
+function loaded(){return Object.values(tracks).some(t=>t.buffer)}
+function format(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function gain(kind){return $(kind+"-mute").checked?0:Number($(kind+"-gain").value)/100}
+function refresh(){const d=duration();$("mix-play").disabled=!loaded();$("mix-export").disabled=!loaded();$("mix-stop").disabled=!playing;$("mix-position").disabled=!loaded();$("mix-position").max=String(Math.max(d,.01));$("mix-position").value=String(Math.min(pausedAt,d));$("mix-time").textContent=format(pausedAt)+" / "+format(d)}
+function position(){return playing&&context?Math.min(duration(),Math.max(0,context.currentTime-startedAt)):pausedAt}
+function teardown(){clearInterval(tick);clearTimeout(endTimer);for(const item of nodes){try{item.source.stop()}catch{}try{item.source.disconnect();item.gain.disconnect()}catch{}}nodes=[];playing=false}
+function stop(reset=true){if(playing)pausedAt=position();teardown();if(reset)pausedAt=0;refresh()}
+async function getContext(){context??=new (window.AudioContext||window.webkitAudioContext)();await context.resume();return context}
+function renderLevels(){for(const kind of ["voice","music"]){$(kind+"-level").textContent=Math.round(gain(kind)*100)+"%"+($(kind+"-mute").checked?" (muted)":"");for(const n of nodes)if(n.kind===kind)n.gain.gain.value=gain(kind)}}
+async function load(kind,file){if(!file)return;stop();status("Decoding "+file.name+" locally…");try{const ctx=await getContext();const bytes=await file.arrayBuffer();const buffer=await ctx.decodeAudioData(bytes.slice(0));tracks[kind]={file,buffer};$(kind+"-info").textContent=file.name+" · "+format(buffer.duration)+" · "+buffer.numberOfChannels+" channel(s)";status("Track ready. Source preserved in browser memory.");refresh()}catch(e){status("Cannot decode this file in your browser: "+e.message)}}
+async function play(){if(!loaded())return;try{stop(false);const ctx=await getContext(),now=ctx.currentTime,seek=pausedAt;startedAt=now-seek;for(const kind of ["voice","music"]){const t=tracks[kind];if(!t.buffer||seek>=t.buffer.duration)continue;const source=ctx.createBufferSource(),volume=ctx.createGain();source.buffer=t.buffer;volume.gain.value=gain(kind);source.connect(volume).connect(ctx.destination);nodes.push({kind,source,gain:volume});source.start(now,seek)}if(!nodes.length){stop();return}playing=true;refresh();tick=setInterval(()=>{pausedAt=position();refresh()},100);endTimer=setTimeout(()=>{stop();status("Playback finished.")},Math.max(0,(duration()-seek)*1000)+120);status("Playing locally. Your source recordings remain unchanged.")}catch(e){stop(false);status("Could not play: "+e.message)}}
+function wav(buffer){const n=buffer.length,ch=buffer.numberOfChannels,rate=buffer.sampleRate,bytes=44+n*ch*2;const out=new ArrayBuffer(bytes),d=new DataView(out);let o=0;function s(v){for(let i=0;i<v.length;i++)d.setUint8(o++,v.charCodeAt(i))}function u16(n){d.setUint16(o,n,true);o+=2}function u32(n){d.setUint32(o,n,true);o+=4}s("RIFF");u32(bytes-8);s("WAVEfmt ");u32(16);u16(1);u16(ch);u32(rate);u32(rate*ch*2);u16(ch*2);u16(16);s("data");u32(bytes-44);const arrays=Array.from({length:ch},(_,i)=>buffer.getChannelData(i));for(let i=0;i<n;i++)for(let j=0;j<ch;j++){const v=Math.max(-1,Math.min(1,arrays[j][i]));d.setInt16(o,v<0?v*32768:v*32767,true);o+=2}return new Blob([out],{type:"audio/wav"})}
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+async function exportMix(){if(!loaded())return;const button=$("mix-export");button.disabled=true;status("Rendering your mix locally…");try{const sampleRate=Math.max(44100,...Object.values(tracks).map(t=>t.buffer?.sampleRate||0));const seconds=duration(),frames=Math.ceil(seconds*sampleRate);if(frames>sampleRate*60*20)throw new Error("The current export limit is 20 minutes.");const offline=new OfflineAudioContext(2,frames,sampleRate);for(const kind of ["voice","music"]){const t=tracks[kind];if(!t.buffer||!gain(kind))continue;const source=offline.createBufferSource(),g=offline.createGain();source.buffer=t.buffer;g.gain.value=gain(kind);source.connect(g).connect(offline.destination);source.start(0)}const mixed=await offline.startRendering();const data=wav(mixed);download(data,"ditty-multitrack-mix.wav");status("Mix exported as a new WAV file. Original tracks are unchanged.")}catch(e){status("Export failed: "+e.message)}finally{button.disabled=!loaded()}}
+for(const kind of ["voice","music"]){$(kind+"-file").addEventListener("change",e=>load(kind,e.target.files[0]));$(kind+"-gain").addEventListener("input",renderLevels);$(kind+"-mute").addEventListener("change",renderLevels)}
+$("mix-play").addEventListener("click",play);
+$("mix-stop").addEventListener("click",()=>{stop();status("Playback stopped.")});
+$("mix-export").addEventListener("click",exportMix);
+$("mix-position").addEventListener("input",e=>{const p=Number(e.target.value);if(playing)stop(false);pausedAt=Math.min(duration(),Math.max(0,p));refresh()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&playing){stop(false);status("Playback paused when the page became hidden.")}});
+window.addEventListener("pagehide",()=>{stop();context?.close()});
+renderLevels();refresh();

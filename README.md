@@ -15,6 +15,10 @@ The new `index.html`, `styles.css`, and `app.js` provide:
 
 The recording and trim operations run locally inside the browser, without app-managed uploads or remote generation. **Audio exists only in session memory**; download it before closing. No cloud backup, autosave, AI enhancement, or speech-to-song generation is active.
 
+## DITTY-02 · Two-track arrangement
+
+Open `multitrack.html` to import one vocal and one instrumental recording. Adjust their individual levels, mute, preview and export a new stereo WAV using local browser audio rendering. Source files remain unmodified. Both tracks currently begin at 0:00; there are no timeline offsets, project persistence, or AI instrumental generation. WAV export is limited to 20 minutes and can use substantial memory.
+
 ## Creative Circle — artist-approved mentor planning
 
 The [Creative Circle](creative-circle.html) allows the artist to opt into Eiren (lyrics), Moirai (music) and/or Zelle (visuals) and prepare a downloadable local text handoff. **No live AI mentor conversation or remote integration is active**. See [integration boundaries](docs/creative-circle-integration.md).
@@ -31,7 +35,7 @@ Open via GitHub Pages or localhost, import a WAV, inspect the waveform, set a tr
 
 ## Roadmap
 
-DITTY-02: multitrack editing, durable local project files, reversible effects, automated regression tests.
+DITTY-02: basic two-track mixing implemented; durable local project files, reversible effects, advanced timelines and automated browser regression tests remain future work.
 DITTY-03: opt-in licensed instrumental generation with voice protection.
 DITTY-04: verified mentorship and ecosystem adapters.
 
