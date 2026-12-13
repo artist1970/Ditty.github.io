@@ -1,0 +1,45 @@
+"use strict";
+/* DITTY-DEV02 — manual song arrangement planning; no audio or network access. */
+const model=window.DittySongStructureModel, $=id=>document.getElementById(id);
+let plan=model.fresh(),dirty=false;
+function status(message){$("song-status").textContent=message}
+function syncHeader(){plan.title=$("song-name").value.slice(0,140);const tempo=Number($("song-tempo").value);if(Number.isInteger(tempo)&&tempo>=40&&tempo<=240)plan.tempo=tempo;plan.timeSignature=$("song-meter").value}
+function estimate(){const seconds=model.estimateSeconds(plan),m=Math.floor(seconds/60),s=String(Math.floor(seconds%60)).padStart(2,"0");$("song-bars").textContent=model.lengthBars(plan)+" bars";$("song-duration").textContent="Estimated: "+m+":"+s}
+function clear(node){node.replaceChildren()}
+function control(tag,label,value,onInput,options){
+ const field=document.createElement("div"),l=document.createElement("label"),id="field-"+Math.random().toString(36).slice(2);
+ l.htmlFor=id;l.textContent=label;const el=document.createElement(tag);el.id=id;
+ if(tag==="select"){for(const name of options){const o=document.createElement("option");o.textContent=name;o.value=name;el.append(o)}el.value=value}
+ else{el.value=value;if(tag==="textarea")el.rows=3;else if(label==="Bars"){el.type="number";el.min="1";el.max="128";el.step="1"}else el.maxLength=80}
+ el.addEventListener("change",()=>onInput(el.value));if(tag!=="select")el.addEventListener("input",()=>{if(tag!=="input"||label!=="Bars")onInput(el.value)});
+ field.append(l,el);return field;
+}
+function render(){
+ const area=$("song-sections");clear(area);
+ plan.sections.forEach((s,i)=>{
+ const card=document.createElement("article");card.className="panel song-section";
+ const type=control("select","Type",s.type,value=>{s.type=value;dirty=true;status("Arrangement changed. Download to preserve it.")},model.TYPES);
+ const name=control("input","Section name",s.label,value=>{s.label=value.slice(0,80);dirty=true;status("Arrangement changed. Download to preserve it.")});
+ const bars=control("input","Bars",s.bars,value=>{const n=Number(value);if(Number.isInteger(n)&&n>=1&&n<=128){s.bars=n;estimate();dirty=true;status("Section length updated.")}});
+ const notes=control("textarea","Creative notes",s.notes,value=>{s.notes=value.slice(0,2000);dirty=true;status("Notes updated. Download to preserve them.")});
+ notes.className="notes-cell";notes.querySelector("textarea").maxLength=2000;
+ const buttons=document.createElement("div");buttons.className="section-buttons";
+ const order=document.createElement("span");order.className="section-no";order.textContent="Section "+(i+1);buttons.append(order);
+ function btn(label,action,disabled=false){const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;b.addEventListener("click",action);buttons.append(b)}
+ btn("Up",()=>{plan=model.move(plan,i,-1);render();dirty=true;status("Section moved up.")},i===0);
+ btn("Down",()=>{plan=model.move(plan,i,1);render();dirty=true;status("Section moved down.")},i===plan.sections.length-1);
+ btn("Duplicate",()=>{if(plan.sections.length>=model.MAX_SECTIONS){status("Maximum of 48 sections.");return}const added=model.add(plan,s.type);const copy=added.sections.pop();copy.label=(s.label+" copy").slice(0,80);copy.bars=s.bars;copy.notes=s.notes;added.sections.splice(i+1,0,copy);plan=added;render();dirty=true;status("Section duplicated.")});
+ btn("Remove",()=>{plan.sections.splice(i,1);render();dirty=true;status("Section removed.")});
+ card.append(type,name,bars,notes,buttons);area.append(card)
+ });
+ estimate();
+}
+$("song-name").addEventListener("input",()=>{syncHeader();dirty=true;status("Title updated.")});
+$("song-tempo").addEventListener("change",()=>{const x=Number($("song-tempo").value);if(!Number.isInteger(x)||x<40||x>240){$("song-tempo").value=String(plan.tempo);status("Choose a tempo from 40 to 240 BPM.");return}syncHeader();estimate();dirty=true;status("Tempo updated.")});
+$("song-meter").addEventListener("change",()=>{syncHeader();estimate();dirty=true;status("Time signature updated.")});
+$("section-add").addEventListener("click",()=>{try{plan=model.add(plan,$("section-type").value);render();dirty=true;status("Section added.")}catch(e){status(e.message)}});
+$("song-save").addEventListener("click",()=>{try{syncHeader();const safe=model.clean(plan),blob=new Blob([JSON.stringify(safe,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ditty-song-structure.ditty-structure";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);dirty=false;status("Structure download requested. Keep the file safely; this is not an automatic backup.")}catch(e){status("Cannot save: "+e.message)}});
+$("song-open").addEventListener("change",async event=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;if(file.size>150000){status("Structure file too large.");return}if(dirty&&!confirm("Replace unsaved structure edits?"))return;try{const loaded=model.clean(JSON.parse(await file.text()));plan=loaded;$("song-name").value=plan.title;$("song-tempo").value=plan.tempo;$("song-meter").value=plan.timeSignature;render();dirty=false;status("Song structure reopened locally.")}catch(e){status("Could not open structure: "+e.message)}});
+$("song-reset").addEventListener("click",()=>{if(dirty&&!confirm("Discard unsaved structure edits?"))return;plan=model.fresh();$("song-name").value=plan.title;$("song-tempo").value=plan.tempo;$("song-meter").value=plan.timeSignature;render();dirty=false;status("New structure started. No files were changed.")});
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+render();

@@ -23,6 +23,10 @@ Open `multitrack.html` to import one vocal and one instrumental recording. Adjus
 
 [Multitrack](multitrack.html) now supports a downloaded `.ditty` JSON project that embeds the **unchanged original voice and instrumental files** alongside each track's gain/mute settings. On import, the original byte content is rechecked with SHA-256 before decoding. Project save/open is local only; a project is **not** an online backup. Limit: 32 MiB per source file, 48 MiB combined. The vocal source can be locked against accidental replacement; it remains mixable and can be muted. The artist can undo/redo volume and mute adjustments within the open session; these temporary undo steps are not stored in the downloaded project. Import replaces the entire loaded session, so download a project before opening another. Browser compatibility and real-audio round-trip testing remain required. No AI generation or source transformation is introduced.
 
+## DITTY-DEV02 · Song Structure Studio
+
+[Song Structure Studio](song-structure.html) is a **local planning workspace** for intros, verses, choruses, bridges, solos, instrumental breaks, and outros. Each section has a type, name, bar count and creative notes. Sections can be moved, duplicated, added and removed without touching any audio. Artists may manually download and reopen a versioned `.ditty-structure` JSON plan. Duration is only a basic musical estimate. This separate structure file is **not** automatically embedded in the audio `.ditty` project and does not edit, move, or generate audio clips. No autosave or AI generation is implemented. Run source-level tests with `node --test tests/song-structure.test.cjs`; browser QA is still required.
+
 ## Creative Circle — artist-approved mentor planning
 
 The [Creative Circle](creative-circle.html) allows the artist to opt into Eiren (lyrics), Moirai (music) and/or Zelle (visuals) and prepare a downloadable local text handoff. **No live AI mentor conversation or remote integration is active**. See [integration boundaries](docs/creative-circle-integration.md).
