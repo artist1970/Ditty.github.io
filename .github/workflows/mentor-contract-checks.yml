@@ -3,6 +3,8 @@ name: Ditty public knowledge contract checks
 on:
   pull_request:
     paths:
+      - "song-structure.js"
+      - "song-structure-model.js"
       - "ditty-project.js"
       - "multitrack.js"
       - "public-knowledge.js"
@@ -12,6 +14,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "song-structure.js"
+      - "song-structure-model.js"
       - "ditty-project.js"
       - "multitrack.js"
       - "public-knowledge.js"
@@ -34,6 +38,8 @@ jobs:
           node-version: "22"
       - name: Check JavaScript syntax
         run: |
+          node --check song-structure-model.js
+          node --check song-structure.js
           node --check ditty-project.js
           node --check multitrack.js
           node --check public-knowledge.js
