@@ -43,9 +43,9 @@ if(typeof document==="undefined")return;
 const $=id=>document.getElementById(id);
 const loaded=new Map();let active=null,controller=null;
 function say(message){$("knowledge-status").textContent=message}
-function render(records){
+function render(records,{emptyMessage=true}={}){
  const area=$("knowledge-results");area.replaceChildren();
- if(!records.length){const p=document.createElement("p");p.textContent="No sufficiently close approved public reference was found. Try a more specific question or use Creative Circle's manual handoff.";area.append(p);return}
+ if(!records.length){if(emptyMessage){const p=document.createElement("p");p.textContent="No sufficiently close approved public reference was found. Try a more specific question or use Creative Circle's manual handoff.";area.append(p)}return}
  for(const r of records){
   const card=document.createElement("article");card.className="panel knowledge-result";
   const h=document.createElement("h3");h.textContent=r.question;
@@ -55,10 +55,10 @@ function render(records){
   card.append(h,label,answer,source);area.append(card)
  }
 }
-$("knowledge-source").addEventListener("change",()=>{active=null;render([]);say("Choose Load public library to access the selected mentor's approved reference records.")});
+$("knowledge-source").addEventListener("change",()=>{controller?.abort();controller=null;active=null;$("knowledge-load").disabled=false;render([],{emptyMessage:false});say("Choose Load public library to access the selected mentor's approved reference records.")});
 $("knowledge-load").addEventListener("click",async()=>{
  const id=$("knowledge-source").value,source=SOURCES[id];if(!source){say("Unknown mentor library.");return}
- controller?.abort();const request=new AbortController();controller=request;active=null;
+ controller?.abort();const request=new AbortController();controller=request;active=null;render([],{emptyMessage:false});
  $("knowledge-load").disabled=true;say("Loading "+source.name+"'s approved public library. No artist text is transmitted.");
  try{
   if(!loaded.has(id)){
@@ -69,9 +69,9 @@ $("knowledge-load").addEventListener("click",async()=>{
    const text=await response.text();if(text.length>1024*1024)throw Error("Library exceeds 1 MB limit.");
    loaded.set(id,normalize(JSON.parse(text),id));
   }
-  if(controller!==request)return;
+  if(controller!==request||$("knowledge-source").value!==id)return;
   active=id;say("Loaded "+loaded.get(id).length+" approved "+source.name+" references. Matching runs locally in this browser. These are not live AI replies.");
- }catch(e){if(controller===request){active=null;say("Public library unavailable ("+(e.name==="AbortError"?"timeout or cancellation":"network, CORS or schema error")+"). No artist data was sent; the local studio remains usable.")}}finally{if(controller===request)$("knowledge-load").disabled=false}
+ }catch(e){if(controller===request&&$("knowledge-source").value===id){active=null;say("Public library unavailable ("+(e.name==="AbortError"?"timeout or cancellation":"network, CORS or schema error")+"). No artist data was sent; the local studio remains usable.")}}finally{if(controller===request)$("knowledge-load").disabled=false}
 });
 $("knowledge-search").addEventListener("click",()=>{
  if(!active){say("Load a public library first, using the button above.");return}
@@ -79,5 +79,5 @@ $("knowledge-search").addEventListener("click",()=>{
  const records=lookup(loaded.get(active),question);render(records);
  say(records.length?"Showing "+records.length+" attributed public reference(s), not generated mentor responses.":"No close match in this reviewed reference library.");
 });
-$("knowledge-clear").addEventListener("click",()=>{$("knowledge-question").value="";render([]);say("Question cleared locally. No content was uploaded.")});
+$("knowledge-clear").addEventListener("click",()=>{$("knowledge-question").value="";render([],{emptyMessage:false});say("Question cleared locally. No content was uploaded.")});
 })(typeof globalThis!=="undefined"?globalThis:this);
