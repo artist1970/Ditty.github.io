@@ -23,7 +23,23 @@ player.addEventListener("ended",()=>{previewing=false});
 byId("export-wav").addEventListener("click",()=>{try{const [s,e]=bounds();const blob=wavFromRange(decoded,s,e);const name=(sourceFile?.name||"ditty").replace(/\.[^.]+$/,"").replace(/[^a-z0-9_-]/gi,"_");saveBlob(blob,name+"-ditty-trim.wav");announce("Trimmed WAV downloaded. Original preserved.")}catch(e){announce(e.message)}});
 byId("download-original").addEventListener("click",()=>{if(sourceFile)saveBlob(sourceFile,sourceFile.name||"ditty-original.audio")});
 byId("clear").addEventListener("click",()=>{release();controls(false);fields.start.value="0";fields.end.value="0";byId("audio-file").value="";byId("file-note").textContent="No recording loaded.";announce("Session cleared. Previously downloaded files are not affected.")});
-byId("record").addEventListener("click",async()=>{if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){announce("Microphone recording is not supported in this browser or context.");return}try{stream=await navigator.mediaDevices.getUserMedia({audio:true});recordChunks=[];const types=["audio/webm;codecs=opus","audio/mp4","audio/webm"];const mime=types.find(t=>MediaRecorder.isTypeSupported(t));recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data)};recorder.onstop=async()=>{const type=recorder.mimeType||"audio/webm";const ext=type.includes("mp4")?"m4a":"webm";const blob=new Blob(recordChunks,{type});stream?.getTracks().forEach(t=>t.stop());stream=null;byId("record").disabled=false;byId("stop-record").disabled=true;await loadFile(new File([blob],"ditty-recording."+ext,{type}))};recorder.start();byId("record").disabled=true;byId("stop-record").disabled=false;announce("Recording… microphone stays local to this browser session.")}catch(e){stream?.getTracks().forEach(t=>t.stop());stream=null;announce("Microphone could not start: "+e.message)}});
+byId("record").addEventListener("click",async()=>{if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){announce("Microphone recording is not supported in this browser or context.");return}try{stream=await navigator.mediaDevices.getUserMedia({audio:true});recordChunks=[];const types=["audio/webm;codecs=opus","audio/mp4","audio/webm"];const mime=types.find(t=>MediaRecorder.isTypeSupported(t));recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data)};recorder.onstop=async()=>{const type=recorder.mimeType||"audio/webm";const ext=type.includes("mp4")?"m4a":"webm";const blob=new Blob(recordChunks,{type});stream?.getTracks().forEach(t=>t.stop());stream=null;byId("record").disabled=false;byId("stop-record").disabled=true;await loadFile(new File([blob],"ditty-recording."+ext,{type}));
+ try{
+  const session=await window.DittyActiveSong?.loadProject();
+  if(session&&decoded){
+   await window.DittyActiveSong.saveClip({name:"Recorded vocal take",blob:wavFromRange(decoded,0,decoded.duration),kind:"voice",start:0,end:decoded.duration});
+   announce("Recording preserved as a separate vocal take in Current Song. Original tracks unchanged.");
+  }
+ }catch(e){announce("Recording loaded; automatic take preservation unavailable: "+e.message+". Export it to keep a copy.")}};recorder.start();byId("record").disabled=true;byId("stop-record").disabled=false;announce("Recording… microphone stays local to this browser session.")}catch(e){stream?.getTracks().forEach(t=>t.stop());stream=null;announce("Microphone could not start: "+e.message)}});
 byId("stop-record").addEventListener("click",()=>{if(recorder?.state==="recording")recorder.stop()});
 window.addEventListener("resize",draw);
 draw();
+/* DITTY-CORE03: restore the original voice from this browser's active song. */
+void (async()=>{
+ try{
+  const current=await window.DittyActiveSong?.loadProject();if(!current||sourceFile)return;
+  const decodedProject=await window.DittyProjectCodec.decode(current.text);
+  const original=decodedProject.tracks.voice.file||decodedProject.tracks.music.file;
+  if(original&&!sourceFile){await loadFile(original);announce("Current song source automatically loaded for non-destructive voice editing.")}
+ }catch(e){announce("Current song could not be loaded in recorder: "+e.message)}
+})();

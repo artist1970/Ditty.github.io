@@ -30,7 +30,7 @@ html.embedded .wavebox canvas{height:190px}
 .lab-embedded-tools{display:none}html.embedded .lab-embedded-tools{display:flex}
 </style>
 <script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("embedded");</script>
-</head>
+<link rel="stylesheet" href="active-song.css"></head>
 <body>
 <header>
  <a class="brand" href="index.html"><span class="mark">♪</span><span><strong>DITTY</strong><small>SOVEREIGN MUSIC STUDIO</small></span></a>
@@ -46,7 +46,7 @@ html.embedded .wavebox canvas{height:190px}
  <p class="help" style="padding:10px">Audio is decoded and processed in this browser. Nothing is uploaded. Save samples to this browser's local library or export files to keep them.</p>
 </aside>
 <main>
- <section class="head"><div><div class="eyebrow">Bring your own sounds · Edit without losing the source</div><h1>Samples & sound design</h1><div class="sub">A local sample editor for trimming, shaping, slicing, processing and organizing audio.</div></div><div class="toolbar"><div class="lab-embedded-tools actions"><button type="button" id="sampleImportEmbedded" class="primary">＋ Import audio</button><button type="button" id="saveLibraryEmbedded">Save to library</button></div><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="exportWav" class="primary">Export edited WAV</button></div></section>
+ <section class="head"><div><div class="eyebrow">Bring your own sounds · Edit without losing the source</div><h1>Samples & sound design</h1><div class="sub">A local sample editor for trimming, shaping, slicing, processing and organizing audio.</div></div><div class="toolbar"><div class="lab-embedded-tools actions"><button type="button" id="sampleImportEmbedded" class="primary">＋ Import audio</button><button type="button" id="saveLibraryEmbedded">Save to library</button></div><button type="button" id="sampleLoadActive">Load selected song passage</button><button type="button" id="sampleSaveTake">Save edited passage to current song</button><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="exportWav" class="primary">Export edited WAV</button></div></section>
 
  <section class="panel" id="editor">
   <div class="row" style="justify-content:space-between"><h2 style="margin:0">Sample editor</h2><span class="pill" id="fileInfo">No sample loaded</span></div>
@@ -137,6 +137,7 @@ html.embedded .wavebox canvas{height:190px}
 </main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="song-structure-model.js"></script><script src="harmony-instruments.js"></script><script src="sovereign-composition-model.js"></script><script src="ditty-project.js"></script><script src="active-song-store.js"></script><script src="wave-clip.js"></script><script src="active-song-panel.js"></script>
 <script>
 (()=>{"use strict";
 const $=s=>document.querySelector(s),canvas=$("#wave"),ctx=canvas.getContext("2d");
@@ -149,7 +150,7 @@ function fmt(s){s=Math.max(0,s);return `${String(Math.floor(s/60)).padStart(2,"0
 function dur(){return buffer?buffer.duration:0}
 function cloneBuffer(b){const a=audio(),c=a.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let i=0;i<b.numberOfChannels;i++)c.copyToChannel(b.getChannelData(i),i);return c}
 function pushHistory(){if(!buffer)return;history.push(cloneBuffer(buffer));if(history.length>8)history.shift();future=[]}
-function setBuffer(b,label){stop();buffer=b;name=label||name||"Untitled sample";selection={start:0,end:b.duration};regions=[];history=[];future=[];updateInfo();draw();$("#rename").value=name;$("#status").textContent="● SAMPLE LOADED"}
+function setBuffer(b,label){stop();lastActiveTarget=null;buffer=b;name=label||name||"Untitled sample";selection={start:0,end:b.duration};regions=[];history=[];future=[];updateInfo();draw();$("#rename").value=name;$("#status").textContent="● SAMPLE LOADED"}
 function selectedRange(){if(!buffer)return null;const s=selection?clamp(selection.start,0,dur()):0,e=selection?clamp(selection.end,s,dur()):dur();return {start:s,end:e}}
 function draw(){const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle="#141612";ctx.fillRect(0,0,w,h);if(!buffer){ctx.fillStyle="#aaa99e";ctx.font="18px system-ui";ctx.fillText("Import an audio file to begin editing",24,110);return}
  const ch=buffer.getChannelData(0),visible=dur()/zoom,start=Math.min(viewStart,Math.max(0,dur()-visible)),end=start+visible,from=Math.floor(start*buffer.sampleRate),to=Math.min(ch.length,Math.ceil(end*buffer.sampleRate)),mid=h/2;
@@ -214,6 +215,42 @@ if(window.parent!==window){
  if(typeof ResizeObserver==="function")new ResizeObserver(notify).observe(document.querySelector("main"));
  window.addEventListener("load",notify);requestAnimationFrame(notify);
 }
+let lastActiveTarget=null;
+async function loadActivePassage(ask=false){
+ const session=window.DittyActiveSong;
+ if(!session)return;
+ try{
+  const target=await session.loadTarget(),song=await session.loadProject();
+  if(!target||!song){if(ask)toast("Select an audio region in Current Song first.");return}
+  if(buffer&&ask&&!confirm("Replace the sample editor's in-memory work with the selected current-song passage? Save your edited take first."))return;
+  if(buffer&&!ask)return;
+  const verified=await window.DittyProjectCodec.decode(song.text),original=verified.tracks[target.kind].file;
+  if(!original)throw Error("Selected source track is missing.");
+  const ctx=audio();if(!ctx)return;
+  const decoded=await ctx.decodeAudioData((await original.arrayBuffer()).slice(0));
+  const start=Math.min(decoded.duration,Math.max(0,target.start)),end=Math.min(decoded.duration,Math.max(start,target.end));
+  if(end-start<.01)throw Error("Selected source passage is empty.");
+  if(end-start>180)throw Error("Choose a passage of three minutes or shorter in Current Song.");
+  const sourceStart=Math.floor(start*decoded.sampleRate),sourceEnd=Math.min(decoded.length,Math.ceil(end*decoded.sampleRate)),out=ctx.createBuffer(decoded.numberOfChannels,sourceEnd-sourceStart,decoded.sampleRate);
+  for(let c=0;c<decoded.numberOfChannels;c++)out.getChannelData(c).set(decoded.getChannelData(c).subarray(sourceStart,sourceEnd));
+  setBuffer(out,(verified.title||"Current song")+" — "+target.kind+" "+fmt(start)+"-"+fmt(end));
+  fileBlob=null;lastActiveTarget={kind:target.kind,start,end};
+  toast("Current song passage loaded for non-destructive editing.");
+ }catch(e){toast("Could not open song passage: "+e.message)}
+}
+$("#sampleLoadActive").onclick=()=>loadActivePassage(true);
+$("#sampleSaveTake").onclick=async()=>{
+ if(!buffer){toast("Load or import a sample first.");return}
+ try{
+  const id=await window.DittyActiveSong.saveClip({name:name||"Edited sample",blob:wavBlob(buffer),kind:lastActiveTarget?.kind||"edited",start:lastActiveTarget?.start||0,end:lastActiveTarget?.end||buffer.duration});
+  toast("Edited audio saved as derived take in Current Song. Original source unchanged.");
+ }catch(e){toast("Cannot save take: "+e.message)}
+};
+window.addEventListener("message",event=>{
+ if(event.origin!==location.origin||event.source!==parent||event.data?.type!=="ditty-load-target")return;
+ void loadActivePassage(true);
+});
+void loadActivePassage(false);
 draw();renderLibrary();
 })();
 </script>

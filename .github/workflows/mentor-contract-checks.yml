@@ -15,6 +15,10 @@ on:
       - "sovereign-composer.html"
       - "samples-sound-design.html"
       - "multitrack.html"
+      - "active-song-store.js"
+      - "active-song-panel.js"
+      - "wave-clip.js"
+      - "active-song.css"
       - "ditty-project.js"
       - "multitrack.js"
       - "public-knowledge.js"
@@ -36,6 +40,10 @@ on:
       - "sovereign-composer.html"
       - "samples-sound-design.html"
       - "multitrack.html"
+      - "active-song-store.js"
+      - "active-song-panel.js"
+      - "wave-clip.js"
+      - "active-song.css"
       - "ditty-project.js"
       - "multitrack.js"
       - "public-knowledge.js"
@@ -67,6 +75,9 @@ jobs:
           node --check composition-bridge.js
           node --check harmony-instruments.js
           node --check composition-render.js
+          node --check active-song-store.js
+          node --check active-song-panel.js
+          node --check wave-clip.js
           node --check ditty-project.js
           node --check multitrack.js
           node --check public-knowledge.js
