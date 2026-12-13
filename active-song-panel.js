@@ -59,7 +59,9 @@ async function showClips(){
   const row=document.createElement("div");row.className="active-song-clip";
   const name=document.createElement("span");name.textContent=clip.name;
   const button=document.createElement("button");button.textContent="Download WAV";button.type="button";button.onclick=()=>download(clip.blob,clip.name.replace(/[^a-zA-Z0-9._-]/g,"_")+".wav");
-  row.append(name,button);area.append(row);
+  const remove=document.createElement("button");remove.textContent="Delete clip";remove.type="button";
+  remove.onclick=async()=>{if(!confirm("Delete this derived clip from browser storage? Original source recordings will not be affected."))return;try{await store.removeClip(clip.key);await showClips();status("Derived clip deleted. Original source unchanged.")}catch(e){status(e.message)}};
+  row.append(name,button,remove);area.append(row);
  }
 }
 async function refresh(){
@@ -122,7 +124,12 @@ $("as-send").onclick=async()=>{
   else location.href="sovereign-composer.html#page-samples";
  }catch(e){status(e.message)}
 };
-store.onChange(()=>{void refresh()});
+store.onChange(event=>{
+ const kind=event?.detail?.kind||event?.data?.kind||"project";
+ if(kind==="clip"){void showClips();return}
+ if(kind==="target")return;
+ void refresh();
+});
 root.addEventListener("pageshow",()=>{void refresh()});
 void refresh();
 })(typeof globalThis!=="undefined"?globalThis:this);
