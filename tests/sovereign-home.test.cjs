@@ -18,7 +18,7 @@ test("dashboard does not pretend to operate a different audio engine",()=>{
  assert.ok(!home.includes("<script"),"Dashboard must not attach an unreviewed replacement engine");
 });
 test("anchor targets and accessibility entry point remain valid",()=>{
- for(const anchor of ["main","instrument-tools","sound-tools","production-tools","project-tools"]){
+ for(const anchor of ["main","studio","mentors","tools","instrument-tools","sound-tools","production-tools","project-tools"]){
   assert.ok(home.includes('id="'+anchor+'"'),"Missing anchor "+anchor);
  }
  assert.ok(home.includes('class="skip"'));
