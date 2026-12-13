@@ -67,6 +67,16 @@ async function removeClip(key){
  if(typeof key!=="string"||!/^clip-[a-z0-9-]{6,80}$/.test(key))throw Error("Invalid clip ID.");
  await operation("readwrite",key,null);signal("clip");
 }
+async function publishStructure(input){
+ const current=await loadProject();if(!current)return false;
+ const codec=root.DittyProjectCodec,decoded=await codec.decode(current.text);
+ if(!root.DittySongStructureModel)throw Error("Song structure validator unavailable.");
+ const structure=root.DittySongStructureModel.clean(input);
+ const text=await codec.encode({title:decoded.title,voiceLocked:decoded.voiceLocked,tracks:decoded.tracks,structure,composition:decoded.composition,synthMix:decoded.synthMix});
+ const recent=await loadProject();
+ if(!recent||recent.revision!==current.revision)throw Error("Current song changed during structure save; reopen it before retrying.");
+ await saveProjectText(text);return true;
+}
 async function publishComposition(input){
  const current=await loadProject();if(!current)return false;
  const codec=root.DittyProjectCodec,decoded=await codec.decode(current.text);
@@ -83,7 +93,7 @@ function onChange(fn){
  if(bc)bc.onmessage=fn;
  return ()=>{root.removeEventListener(CHANGE,fn);bc?.close()};
 }
-const api=Object.freeze({DB,MAX_CHARS,MAX_CLIP,open,loadProject,saveProjectText,clearProject,saveTarget,loadTarget,saveClip,listClips,removeClip,publishComposition,onChange});
+const api=Object.freeze({DB,MAX_CHARS,MAX_CLIP,open,loadProject,saveProjectText,clearProject,saveTarget,loadTarget,saveClip,listClips,removeClip,publishComposition,publishStructure,onChange});
 root.DittyActiveSong=api;
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
