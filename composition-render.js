@@ -1,6 +1,7 @@
 /* DITTY-CORE01: offline synth arrangement rendered from editable patterns. */
 (function(root){"use strict";
 const compositionModel=root.DittyCompositionModel||(typeof require==="function"?require("./sovereign-composition-model.js"):null);
+const harmony=root.DittyHarmonyInstruments||(typeof require==="function"?require("./harmony-instruments.js"):null);
 const MAX_SECONDS=240,MAX_EVENTS=12000,SAMPLE_RATE=44100;
 function sequence(input){
  const composition=compositionModel.validate(input).project,beat=60/composition.tempo;
@@ -24,21 +25,34 @@ function sequence(input){
  if(!events.length)throw Error("No notes in active instrument tracks.");
  return {events,duration:position+1,tempo:composition.tempo};
 }
-async function render(input){
+async function render(input,options={}){
  const plan=sequence(input);
  const Offline=root.OfflineAudioContext||root.webkitOfflineAudioContext;
  if(!Offline)throw Error("OfflineAudioContext not supported in this browser.");
  const context=new Offline(2,Math.ceil(plan.duration*SAMPLE_RATE),SAMPLE_RATE);
+ const samples=new Map();
+ if(options.useHarmonySamples===true&&harmony){
+  const distinct=[...new Set(plan.events.filter(n=>harmony.isHarmony(n.sound)).map(n=>n.sound+"|"+n.midi))].slice(0,64);
+  // Bounded batches, only after the artist explicitly selects remote soundfont mode.
+  for(let i=0;i<distinct.length;i+=4){
+   await Promise.all(distinct.slice(i,i+4).map(async id=>{
+    const [key,midi]=id.split("|");
+    try{samples.set(id,await harmony.getSample(context,key,Number(midi)))}catch{samples.set(id,null)}
+   }));
+  }
+ }
  for(const note of plan.events){
   const start=note.start,stop=start+note.duration+.18;
-  const osc=context.createOscillator(),amp=context.createGain();
+  const amp=context.createGain();
+  const sample=samples.get(note.sound+"|"+note.midi);
+  const osc=sample?context.createBufferSource():context.createOscillator();
   const map={piano:"triangle",bass:"sawtooth",synth:"sawtooth",pluck:"triangle",drum:"sine",strings:"sawtooth"};
-  osc.type=map[note.sound]||"triangle";
+  if(sample)osc.buffer=sample;else osc.type=map[note.sound]||(harmony?.fallbackType(note.sound)||"triangle");
   let frequency=440*Math.pow(2,(note.midi-69)/12);
   if(note.sound==="bass")frequency*=.5;
   if(note.sound==="drum")frequency=note.midi<40?65:note.midi<48?180:800;
-  osc.frequency.setValueAtTime(frequency,start);
-  if(note.sound==="drum")osc.frequency.exponentialRampToValueAtTime(45,start+.12);
+  if(!sample)osc.frequency.setValueAtTime(frequency,start);
+  if(note.sound==="drum"&&!sample)osc.frequency.exponentialRampToValueAtTime(45,start+.12);
   const vol=Math.max(.0001,Math.min(.5,note.velocity*.38));
   amp.gain.setValueAtTime(.0001,start);
   amp.gain.linearRampToValueAtTime(vol,start+.015);
@@ -47,7 +61,7 @@ async function render(input){
   if(typeof context.createStereoPanner==="function"){
    const pan=context.createStereoPanner();pan.pan.value=note.pan;amp.connect(pan);pan.connect(context.destination);
   }else amp.connect(context.destination);
-  osc.start(start);osc.stop(stop);
+  osc.start(start);osc.stop(sample?Math.min(stop,start+sample.duration):stop);
  }
  return context.startRendering();
 }
