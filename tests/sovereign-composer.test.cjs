@@ -18,7 +18,7 @@ test("import is guarded before loading untrusted project JSON",()=>{
  assert.ok(source.includes("project=validateProject(JSON.parse(JSON.stringify(take.snapshot)))"));
 });
 test("standalone composition projects are clearly distinguished from source-protected audio",()=>{
- assert.ok(source.includes("independent JSON"));
+ assert.ok(source.includes("separate JSON format"));
  assert.ok(source.includes("not interchangeable"));
  assert.ok(source.includes("samples; use the source-preserving"));
 });
