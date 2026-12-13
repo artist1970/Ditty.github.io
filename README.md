@@ -47,6 +47,10 @@ The visualization is **not** a waveform, a synchronized playhead, an AI-generate
 
 **This is a proportional projection, not beat tracking.** Ditty scales the plan's bars over the longest loaded track, regardless of actual musical timing, silence, tempo changes, or vocal phrasing. It never analyzes, replaces, moves, edits or synchronizes audio to bar boundaries. The original files, the `.ditty` schema, lock settings and artist notes are untouched; mapping happens entirely in memory. Tests cover bar-to-duration calculations; live browser QA remains outstanding.
 
+## DITTY-DEV06 · Artist-placed timing anchors
+
+In the [Multitrack Studio](multitrack.html), an artist may mark the beginning and end of the planned song at the existing playback position. The attached structure is then projected proportionally **between those two positions**, rather than across the entire audio file. This is a **manual visual guide only**; it does not detect beats, align musical phrases automatically, crop or modify files, change the playback engine, or alter the audio project format. Invalid or reversed anchor positions are rejected. Anchors are session-only; they are reset when source audio or the attached structure is replaced and are not included in portable `.ditty` files. Reset visual alignment returns to the full-recording estimate. Run tests with `node --test tests/manual-alignment.test.cjs`; browser testing remains outstanding.
+
 ## Creative Circle — artist-approved mentor planning
 
 The [Creative Circle](creative-circle.html) allows the artist to opt into Eiren (lyrics), Moirai (music) and/or Zelle (visuals) and prepare a downloadable local text handoff. **No live AI mentor conversation or remote integration is active**. See [integration boundaries](docs/creative-circle-integration.md).
