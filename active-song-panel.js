@@ -1,7 +1,7 @@
 /* DITTY-CORE03: shared, non-destructive current-song waveform desk. */
 (function(root){"use strict";
 const store=root.DittyActiveSong,codec=root.DittyProjectCodec;
-if(!store||!codec||!root.document||new URLSearchParams(location.search).get("embed")==="1")return;
+if(!store||!codec||!root.DittyWaveClips||!root.document||new URLSearchParams(location.search).get("embed")==="1")return;
 const $=id=>document.getElementById(id),main=document.querySelector("main");
 if(!main)return;
 const panel=document.createElement("section");panel.className="active-song-desk";panel.id="ditty-current-song";
@@ -42,16 +42,7 @@ function range(){
  if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end> b.duration+.05||end-start<.01)throw Error("Start and end must define a non-empty passage within the track.");
  return {buffer:b,start,end:Math.min(b.duration,end)};
 }
-function wav(buffer,start,end){
- const rate=buffer.sampleRate,first=Math.max(0,Math.floor(start*rate)),last=Math.min(buffer.length,Math.ceil(end*rate)),count=last-first;
- if(count<=0)throw Error("Empty audio selection.");
- const bytes=44+count*buffer.numberOfChannels*2;
- if(bytes>store.MAX_CLIP)throw Error("The clip is over 32 MiB; select a shorter region.");
- const ab=new ArrayBuffer(bytes),view=new DataView(ab),write=(offset,text)=>{for(let i=0;i<text.length;i++)view.setUint8(offset+i,text.charCodeAt(i))};
- write(0,"RIFF");view.setUint32(4,bytes-8,true);write(8,"WAVE");write(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,buffer.numberOfChannels,true);view.setUint32(24,rate,true);view.setUint32(28,rate*buffer.numberOfChannels*2,true);view.setUint16(32,buffer.numberOfChannels*2,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,bytes-44,true);
- let pos=44;for(let i=first;i<last;i++)for(let channel=0;channel<buffer.numberOfChannels;channel++){const sample=Math.max(-1,Math.min(1,buffer.getChannelData(channel)[i]));view.setInt16(pos,sample<0?sample*32768:sample*32767,true);pos+=2}
- return new Blob([ab],{type:"audio/wav"});
-}
+function wav(buffer,start,end){return root.DittyWaveClips.wavRange(buffer,start,end)}
 async function showClips(){
  const clips=await store.listClips();const area=$("as-clips");area.replaceChildren();if(!clips.length)return;
  const heading=document.createElement("h3");heading.textContent="Derived clips · original sources preserved";area.append(heading);
