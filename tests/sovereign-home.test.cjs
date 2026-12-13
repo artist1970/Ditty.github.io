@@ -15,7 +15,8 @@ test("original microphone recording and waveform studio remains intact",()=>{
 test("dashboard does not pretend to operate a different audio engine",()=>{
  assert.ok(home.includes("Illustrative workspace preview"));
  assert.ok(home.includes("not live project statistics"));
- assert.ok(!home.includes("<script"),"Dashboard must not attach an unreviewed replacement engine");
+ assert.ok(!/<script(?![^>]*src=)[^>]*>[\\s\\S]*?<\\/script>/.test(home),"Dashboard must not attach inline replacement audio engines");
+ assert.ok(home.includes('src="active-song-panel.js"'),"Dashboard must expose approved current-song waveform desk");
 });
 test("anchor targets and accessibility entry point remain valid",()=>{
  for(const anchor of ["main","studio","mentors","tools","instrument-tools","sound-tools","production-tools","project-tools"]){
