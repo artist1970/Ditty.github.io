@@ -59,7 +59,7 @@ function downloadProject(content){
  a.href=url;a.download="ditty-project.ditty";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 $("project-save").addEventListener("click",async()=>{
- if(projectBusy)return;if(!loaded()){projectStatus("Import at least one original recording before saving a portable audio project.");return}
+ if(projectBusy||synthBusy)return;if(!loaded()){projectStatus("Import at least one original recording before saving a portable audio project.");return}
  projectBusy=true;$("project-save").disabled=true;projectStatus("Encoding original recordings and checking integrity locally…");
  try{
   const state={title:$("project-title").value,voiceLocked:$("voice-lock").checked,structure:attachedStructure,composition:attachedComposition,synthMix:settings().synth,tracks:Object.fromEntries(["voice","music"].map(k=>[k,{file:tracks[k].file,...settings()[k]}]))};
@@ -68,7 +68,7 @@ $("project-save").addEventListener("click",async()=>{
  finally{projectBusy=false;$("project-save").disabled=false}
 });
 $("project-open").addEventListener("change",async e=>{
- const file=e.target.files?.[0];e.target.value="";if(!file||projectBusy)return;
+ const file=e.target.files?.[0];e.target.value="";if(!file||projectBusy||synthBusy)return;
  if(tracks.voice.file&&$("voice-lock").checked){projectStatus("Original vocal is locked. Uncheck its source lock before replacing this project.");return}
  if(loaded()&&!window.confirm("Opening another project replaces the tracks and mix settings in this session. Have you saved your current work?"))return;
  projectBusy=true;$("project-save").disabled=true;projectStatus("Verifying portable project and decoding recordings locally…");
@@ -100,8 +100,8 @@ $("composition-attach").addEventListener("change",async event=>{
  const file=event.target.files?.[0];event.target.value="";if(!file||projectBusy)return;
  try{if(file.size>270000)throw Error("Composition JSON exceeds import limit.");const valid=window.DittyCompositionModel.validate(JSON.parse(await file.text()));attachedComposition=valid;stop();tracks.synth={buffer:null,file:null};showComposition();$("synth-info").textContent="Composition attached. Render synth to hear it alongside original audio.";refresh();projectStatus("Editable composition attached. Download the .ditty project to preserve it.")}catch(e){projectStatus("Composition attachment rejected: "+e.message+". Existing composition unchanged.")}
 });
-$("composition-remove").addEventListener("click",()=>{if(projectBusy||!attachedComposition)return;attachedComposition=null;stop();tracks.synth={buffer:null,file:null};showComposition();$("synth-info").textContent="No synthesized layer loaded.";refresh();projectStatus("Composition detached locally. Download project to save this change.")});
-$("composition-download").addEventListener("click",()=>{if(!attachedComposition||projectBusy)return;download(new Blob([JSON.stringify(attachedComposition,null,2)],{type:"application/json"}),"ditty-composition.ditty-composition");projectStatus("Editable composition downloaded for Sovereign Composer.")});
+$("composition-remove").addEventListener("click",()=>{if(projectBusy||synthBusy||!attachedComposition)return;attachedComposition=null;stop();tracks.synth={buffer:null,file:null};showComposition();$("synth-info").textContent="No synthesized layer loaded.";refresh();projectStatus("Composition detached locally. Download project to save this change.")});
+$("composition-download").addEventListener("click",()=>{if(!attachedComposition||projectBusy||synthBusy)return;download(new Blob([JSON.stringify(attachedComposition,null,2)],{type:"application/json"}),"ditty-composition.ditty-composition");projectStatus("Editable composition downloaded for Sovereign Composer.")});
 showComposition();
 let synthBusy=false;
 $("synth-render").addEventListener("click",async()=>{
@@ -115,6 +115,8 @@ $("synth-render").addEventListener("click",async()=>{
  }catch(e){$("synth-info").textContent="Synth render failed: "+e.message+". Existing layer remains unchanged."}
  finally{synthBusy=false;showComposition()}
 });
+$("synth-gain").addEventListener("input",renderLevels);
+$("synth-mute").addEventListener("change",renderLevels);
 $("synth-clear").addEventListener("click",()=>{
  if(synthBusy||projectBusy)return;stop();tracks.synth={file:null,buffer:null};$("synth-info").textContent="Synth layer cleared. Editable composition preserved.";refresh();showComposition();
 });
