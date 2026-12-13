@@ -44,7 +44,7 @@ header{height:auto;min-height:64px;flex-wrap:wrap;padding-top:12px;padding-botto
 @media(max-width:1150px){.ditty-suite-links{order:3;width:100%;justify-content:center}}
 @media(max-width:600px){.header-actions{flex-wrap:wrap}.brand small{font-size:16px}.app{min-height:auto}}
 </style>
-</head>
+<link rel="stylesheet" href="active-song.css"></head>
 <body>
 <header>
  <div class="brand"><div class="mark">♪</div><div><strong>DITTY</strong><small>SOVEREIGN MUSIC STUDIO</small></div></div>
@@ -100,7 +100,7 @@ header{height:auto;min-height:64px;flex-wrap:wrap;padding-top:12px;padding-botto
   <div class="head-tools"><a class="suite-link" href="samples-sound-design.html" target="_blank" rel="noopener noreferrer">Open sample lab in its own window</a></div>
  </div>
  <p class="muted tiny">This editor runs locally. Save individual audio files to the sample library or export edited WAV files. Saved samples are <strong>not yet embedded</strong> in Sovereign Composer composition JSON or unified .ditty project archives.</p>
- <iframe id="samplesLabFrame" title="Ditty Samples & Sound Design Lab — waveform editor, processing rack, slices and local sample library" src="samples-sound-design.html?embed=1" loading="lazy" style="display:block;width:100%;min-height:850px;height:1280px;border:1px solid var(--line);border-radius:7px;background:var(--bg)" referrerpolicy="same-origin"></iframe>
+ <iframe id="samplesLabFrame" title="Ditty Samples & Sound Design Lab — waveform editor, processing rack, slices and local sample library" src="samples-sound-design.html?embed=1&v=core03" loading="lazy" style="display:block;width:100%;min-height:850px;height:1280px;border:1px solid var(--line);border-radius:7px;background:var(--bg)" referrerpolicy="same-origin"></iframe>
 </section>
 <section id="page-mix" class="page" hidden>
  <div class="page-head"><div><div class="eyebrow">Shape the sound</div><h1>Mix & master</h1><div class="sub">Set levels, stereo position and basic effects for each track.</div></div></div>
@@ -126,7 +126,7 @@ header{height:auto;min-height:64px;flex-wrap:wrap;padding-top:12px;padding-botto
 </div>
 <div id="toast" class="toast"></div>
 <script src="harmony-instruments.js"></script>
-<script src="sovereign-composition-model.js"></script><script src="song-structure-model.js"></script><script src="ditty-project.js"></script>
+<script src="sovereign-composition-model.js"></script><script src="song-structure-model.js"></script><script src="ditty-project.js"></script><script src="active-song-store.js"></script><script src="active-song-panel.js"></script>
 <script src="composition-render.js"></script><script>
 (() => {
 "use strict";
@@ -264,7 +264,7 @@ $("#oscType").onchange=()=>{};$("#attack").oninput=()=>{};$("#release").oninput=
 window.addEventListener("beforeunload",()=>{try{localStorage.setItem(STORE,JSON.stringify(project))}catch(e){}});
 try{const saved=localStorage.getItem(STORE);if(saved){const p=JSON.parse(saved);project=validateProject(p)}}catch(e){}
 renderInstruments();renderAll();makeProgression();
-function showLinkedPage(){const target=location.hash.slice(1);const pages=["studio","compose","instruments","samples","mix","takes","assistant","export"];if(target.startsWith("page-")&&pages.includes(target.slice(5)))showPage(target.slice(5))}
+function showLinkedPage(){const target=location.hash.slice(1);const pages=["studio","compose","instruments","samples","mix","takes","assistant","export"];if(target.startsWith("page-samples"))showPage("samples");else if(target.startsWith("page-")&&pages.includes(target.slice(5)))showPage(target.slice(5))}
 window.addEventListener("hashchange",showLinkedPage);showLinkedPage();
 })();
 </script>
