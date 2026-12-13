@@ -51,6 +51,12 @@ The visualization is **not** a waveform, a synchronized playhead, an AI-generate
 
 In the [Multitrack Studio](multitrack.html), an artist may mark the beginning and end of the planned song at the existing playback position. The attached structure is then projected proportionally **between those two positions**, rather than across the entire audio file. This is a **manual visual guide only**; it does not detect beats, align musical phrases automatically, crop or modify files, change the playback engine, or alter the audio project format. Invalid or reversed anchor positions are rejected. Anchors are session-only; they are reset when source audio or the attached structure is replaced and are not included in portable `.ditty` files. Reset visual alignment returns to the full-recording estimate. Run tests with `node --test tests/manual-alignment.test.cjs`; browser testing remains outstanding.
 
+## DITTY-DEV07 · Opt-in local tempo estimate
+
+In [Multitrack](multitrack.html), the artist may explicitly request a tempo estimate from a selected, already decoded vocal or instrumental track. The estimator calculates a simple local transient-envelope autocorrelation over at most 120 seconds, restricted to approximately 60–180 BPM. It reports the estimated BPM and a **periodicity similarity** score (not a calibrated certainty percentage). Silent or unconvincing material returns no estimate. Sparse vocals, half-time/double-time grooves, complex percussion, and free-tempo music may produce inaccurate results.
+
+**Nothing is uploaded or altered.** The estimate does not change manual alignment, audio mixing, song structure, project files, or source recordings. It is not beat transcription, automatic structure identification, AI music generation, or verified BPM detection. Source-level tests cover periodic clicks, silence, invalid data, and non-mutation; live browser QA remains outstanding.
+
 ## Creative Circle — artist-approved mentor planning
 
 The [Creative Circle](creative-circle.html) allows the artist to opt into Eiren (lyrics), Moirai (music) and/or Zelle (visuals) and prepare a downloadable local text handoff. **No live AI mentor conversation or remote integration is active**. See [integration boundaries](docs/creative-circle-integration.md).
