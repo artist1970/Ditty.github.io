@@ -7,9 +7,9 @@ test("artist-provided composer is present and retains main creative workspaces",
  }
 });
 test("all in-document JavaScript compiles",()=>{
- const scripts=[...source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
+ const scripts=[...source.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)].filter(x=>!x[1].includes("src="));
  assert.equal(scripts.length,1);
- assert.doesNotThrow(()=>new vm.Script(scripts[0][1],{filename:"sovereign-composer-inline.js"}));
+ assert.doesNotThrow(()=>new vm.Script(scripts[0][2],{filename:"sovereign-composer-inline.js"}));
 });
 test("import is guarded before loading untrusted project JSON",()=>{
  assert.ok(source.includes("function validateProject(p)"));
@@ -18,7 +18,7 @@ test("import is guarded before loading untrusted project JSON",()=>{
  assert.ok(source.includes("project=validateProject(JSON.parse(JSON.stringify(take.snapshot)))"));
 });
 test("standalone composition projects are clearly distinguished from source-protected audio",()=>{
- assert.ok(source.includes("separate JSON format"));
- assert.ok(source.includes("not interchangeable"));
- assert.ok(source.includes("samples; use the source-preserving"));
+ assert.ok(source.includes("validated editable patterns"));
+ assert.ok(source.includes("source-preserving .ditty audio archives"));
+ assert.ok(source.includes("does not embed imported audio samples"));
 });

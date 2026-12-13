@@ -1,7 +1,7 @@
 "use strict";
 // DITTY-02: local, non-destructive two-track arrangement. No network calls or source mutation.
 const $=id=>document.getElementById(id);
-const tracks={voice:{buffer:null,file:null},music:{buffer:null,file:null}};
+const tracks={voice:{buffer:null,file:null},music:{buffer:null,file:null},synth:{buffer:null,file:null}};
 let context=null,startedAt=0,pausedAt=0,playing=false,nodes=[],tick=0,endTimer=0;
 const status=text=>$("mix-status").textContent=text;
 function duration(){return Math.max(0,...Object.values(tracks).map(t=>t.buffer?.duration||0))}
@@ -13,12 +13,12 @@ function position(){return playing&&context?Math.min(duration(),Math.max(0,conte
 function teardown(){clearInterval(tick);clearTimeout(endTimer);for(const item of nodes){try{item.source.stop()}catch{}try{item.source.disconnect();item.gain.disconnect()}catch{}}nodes=[];playing=false}
 function stop(reset=true){if(playing)pausedAt=position();teardown();if(reset)pausedAt=0;refresh()}
 async function getContext(){context??=new (window.AudioContext||window.webkitAudioContext)();await context.resume();return context}
-function renderLevels(){for(const kind of ["voice","music"]){$(kind+"-level").textContent=Math.round(gain(kind)*100)+"%"+($(kind+"-mute").checked?" (muted)":"");for(const n of nodes)if(n.kind===kind)n.gain.gain.value=gain(kind)}}
+function renderLevels(){for(const kind of ["voice","music","synth"]){$(kind+"-level").textContent=Math.round(gain(kind)*100)+"%"+($(kind+"-mute").checked?" (muted)":"");for(const n of nodes)if(n.kind===kind)n.gain.gain.value=gain(kind)}}
 async function load(kind,file){if(!file)return;if(kind==="voice"&&tracks.voice.file&&$("voice-lock").checked){status("Original vocal is protected. Uncheck the voice source lock before replacing it.");return}stop();status("Decoding "+file.name+" locally…");try{const ctx=await getContext();const bytes=await file.arrayBuffer();const buffer=await ctx.decodeAudioData(bytes.slice(0));tracks[kind]={file,buffer};$(kind+"-info").textContent=file.name+" · "+format(buffer.duration)+" · "+buffer.numberOfChannels+" channel(s)";status("Track ready. Source preserved in browser memory.");window.DittyTempoUI?.clear();refresh();updateVoiceLock();window.DittyPlaybackMap?.reset();window.DittyPlaybackMap?.render(attachedStructure,duration())}catch(e){status("Cannot decode this file in your browser: "+e.message)}}
-async function play(){if(!loaded())return;try{stop(false);const ctx=await getContext(),now=ctx.currentTime,seek=pausedAt;startedAt=now-seek;for(const kind of ["voice","music"]){const t=tracks[kind];if(!t.buffer||seek>=t.buffer.duration)continue;const source=ctx.createBufferSource(),volume=ctx.createGain();source.buffer=t.buffer;volume.gain.value=gain(kind);source.connect(volume).connect(ctx.destination);nodes.push({kind,source,gain:volume});source.start(now,seek)}if(!nodes.length){stop();return}playing=true;refresh();tick=setInterval(()=>{pausedAt=position();refresh()},100);endTimer=setTimeout(()=>{stop();status("Playback finished.")},Math.max(0,(duration()-seek)*1000)+120);status("Playing locally. Your source recordings remain unchanged.")}catch(e){stop(false);status("Could not play: "+e.message)}}
+async function play(){if(!loaded())return;try{stop(false);const ctx=await getContext(),now=ctx.currentTime,seek=pausedAt;startedAt=now-seek;for(const kind of ["voice","music","synth"]){const t=tracks[kind];if(!t.buffer||seek>=t.buffer.duration)continue;const source=ctx.createBufferSource(),volume=ctx.createGain();source.buffer=t.buffer;volume.gain.value=gain(kind);source.connect(volume).connect(ctx.destination);nodes.push({kind,source,gain:volume});source.start(now,seek)}if(!nodes.length){stop();return}playing=true;refresh();tick=setInterval(()=>{pausedAt=position();refresh()},100);endTimer=setTimeout(()=>{stop();status("Playback finished.")},Math.max(0,(duration()-seek)*1000)+120);status("Playing locally. Your source recordings remain unchanged.")}catch(e){stop(false);status("Could not play: "+e.message)}}
 function wav(buffer){const n=buffer.length,ch=buffer.numberOfChannels,rate=buffer.sampleRate,bytes=44+n*ch*2;const out=new ArrayBuffer(bytes),d=new DataView(out);let o=0;function s(v){for(let i=0;i<v.length;i++)d.setUint8(o++,v.charCodeAt(i))}function u16(n){d.setUint16(o,n,true);o+=2}function u32(n){d.setUint32(o,n,true);o+=4}s("RIFF");u32(bytes-8);s("WAVEfmt ");u32(16);u16(1);u16(ch);u32(rate);u32(rate*ch*2);u16(ch*2);u16(16);s("data");u32(bytes-44);const arrays=Array.from({length:ch},(_,i)=>buffer.getChannelData(i));for(let i=0;i<n;i++)for(let j=0;j<ch;j++){const v=Math.max(-1,Math.min(1,arrays[j][i]));d.setInt16(o,v<0?v*32768:v*32767,true);o+=2}return new Blob([out],{type:"audio/wav"})}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
-async function exportMix(){if(!loaded())return;const button=$("mix-export");button.disabled=true;status("Rendering your mix locally…");try{const sampleRate=Math.max(44100,...Object.values(tracks).map(t=>t.buffer?.sampleRate||0));const seconds=duration(),frames=Math.ceil(seconds*sampleRate);if(frames>sampleRate*60*20)throw new Error("The current export limit is 20 minutes.");const offline=new OfflineAudioContext(2,frames,sampleRate);for(const kind of ["voice","music"]){const t=tracks[kind];if(!t.buffer||!gain(kind))continue;const source=offline.createBufferSource(),g=offline.createGain();source.buffer=t.buffer;g.gain.value=gain(kind);source.connect(g).connect(offline.destination);source.start(0)}const mixed=await offline.startRendering();const data=wav(mixed);download(data,"ditty-multitrack-mix.wav");status("Mix exported as a new WAV file. Original tracks are unchanged.")}catch(e){status("Export failed: "+e.message)}finally{button.disabled=!loaded()}}
+async function exportMix(){if(!loaded())return;const button=$("mix-export");button.disabled=true;status("Rendering your mix locally…");try{const sampleRate=Math.max(44100,...Object.values(tracks).map(t=>t.buffer?.sampleRate||0));const seconds=duration(),frames=Math.ceil(seconds*sampleRate);if(frames>sampleRate*60*20)throw new Error("The current export limit is 20 minutes.");const offline=new OfflineAudioContext(2,frames,sampleRate);for(const kind of ["voice","music","synth"]){const t=tracks[kind];if(!t.buffer||!gain(kind))continue;const source=offline.createBufferSource(),g=offline.createGain();source.buffer=t.buffer;g.gain.value=gain(kind);source.connect(g).connect(offline.destination);source.start(0)}const mixed=await offline.startRendering();const data=wav(mixed);download(data,"ditty-multitrack-mix.wav");status("Mix exported as a new WAV file. Original tracks are unchanged.")}catch(e){status("Export failed: "+e.message)}finally{button.disabled=!loaded()}}
 for(const kind of ["voice","music"]){$(kind+"-file").addEventListener("change",e=>{void load(kind,e.target.files[0]);e.target.value=""});$(kind+"-gain").addEventListener("input",renderLevels);$(kind+"-mute").addEventListener("change",renderLevels)}
 $("mix-play").addEventListener("click",play);
 $("mix-stop").addEventListener("click",()=>{stop();status("Playback stopped.")});
@@ -33,15 +33,17 @@ const codec=window.DittyProjectCodec;
 const projectStatus=message=>$("project-status").textContent=message;
 let projectBusy=false;
 let attachedStructure=null;
+let attachedComposition=null;
+function showComposition(){const c=attachedComposition; $("composition-status").textContent=c?("Attached "+c.project.name+" · "+c.project.tracks.length+" synth tracks · "+c.project.sections.length+" sections. Source audio is separate."):"No editable composition attached.";$("composition-download").disabled=!c;$("composition-map").disabled=!c;$("composition-remove").disabled=!c;$("synth-render").disabled=!c;$("synth-clear").disabled=!tracks.synth.buffer;}
 function showStructure(){const plan=attachedStructure; $("structure-status").textContent=plan?("Attached: "+plan.title+" · "+plan.sections.length+" sections · "+plan.tempo+" BPM. This plan is descriptive and does not edit the audio."):"No song structure attached."; $("structure-remove").disabled=!plan;$("structure-download").disabled=!plan;window.DittyPlaybackMap?.reset();window.DittyPlaybackMap?.render(plan,duration());}
 function updateVoiceLock(){const locked=$("voice-lock").checked&&!!tracks.voice.file;$("voice-file").disabled=locked;$("voice-file").title=locked?"Uncheck the source lock to replace the original vocal file.":""}
 $("voice-lock").addEventListener("change",updateVoiceLock);
 const snapshots=[],redone=[];
-function settings(){return Object.fromEntries(["voice","music"].map(k=>[k,{gain:Number($(k+"-gain").value),mute:$(k+"-mute").checked}]))}
-function applySettings(snapshot){for(const k of ["voice","music"]){$(k+"-gain").value=String(snapshot[k].gain);$(k+"-mute").checked=snapshot[k].mute}renderLevels()}
+function settings(){return Object.fromEntries(["voice","music","synth"].map(k=>[k,{gain:Number($(k+"-gain").value),mute:$(k+"-mute").checked}]))}
+function applySettings(snapshot){for(const k of ["voice","music","synth"]){$(k+"-gain").value=String(snapshot[k].gain);$(k+"-mute").checked=snapshot[k].mute}renderLevels()}
 function historyButtons(){$("mix-undo").disabled=!snapshots.length;$("mix-redo").disabled=!redone.length}
 function remember(before){snapshots.push(before);if(snapshots.length>50)snapshots.shift();redone.length=0;historyButtons()}
-for(const k of ["voice","music"]){
+for(const k of ["voice","music","synth"]){
  const slider=$(k+"-gain"),mute=$(k+"-mute");
  let starting=null;
  slider.addEventListener("pointerdown",()=>{starting=settings()});
@@ -57,21 +59,21 @@ function downloadProject(content){
  a.href=url;a.download="ditty-project.ditty";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 $("project-save").addEventListener("click",async()=>{
- if(projectBusy)return;if(!loaded()){projectStatus("Import at least one original recording before saving a portable audio project.");return}
+ if(projectBusy||synthBusy)return;if(!loaded()){projectStatus("Import at least one original recording before saving a portable audio project.");return}
  projectBusy=true;$("project-save").disabled=true;projectStatus("Encoding original recordings and checking integrity locally…");
  try{
-  const state={title:$("project-title").value,voiceLocked:$("voice-lock").checked,structure:attachedStructure,tracks:Object.fromEntries(["voice","music"].map(k=>[k,{file:tracks[k].file,...settings()[k]}]))};
+  const state={title:$("project-title").value,voiceLocked:$("voice-lock").checked,structure:attachedStructure,composition:attachedComposition,synthMix:settings().synth,tracks:Object.fromEntries(["voice","music"].map(k=>[k,{file:tracks[k].file,...settings()[k]}]))};
   downloadProject(await codec.encode(state));projectStatus("Portable project download requested. Keep the .ditty file safely; it includes your original recordings.")
  }catch(e){projectStatus("Project save failed: "+e.message)}
  finally{projectBusy=false;$("project-save").disabled=false}
 });
 $("project-open").addEventListener("change",async e=>{
- const file=e.target.files?.[0];e.target.value="";if(!file||projectBusy)return;
+ const file=e.target.files?.[0];e.target.value="";if(!file||projectBusy||synthBusy)return;
  if(tracks.voice.file&&$("voice-lock").checked){projectStatus("Original vocal is locked. Uncheck its source lock before replacing this project.");return}
  if(loaded()&&!window.confirm("Opening another project replaces the tracks and mix settings in this session. Have you saved your current work?"))return;
  projectBusy=true;$("project-save").disabled=true;projectStatus("Verifying portable project and decoding recordings locally…");
  try{
-  if(file.size>Math.ceil(codec.MAX_TOTAL_BYTES*4/3)+codec.MAX_STRUCTURE_CHARS+10000)throw Error("Project file exceeds the supported limit.");
+  if(file.size>Math.ceil(codec.MAX_TOTAL_BYTES*4/3)+codec.MAX_STRUCTURE_CHARS+codec.MAX_COMPOSITION_CHARS+10000)throw Error("Project file exceeds the supported limit.");
   const decoded=await codec.decode(await file.text()),ctx=await getContext(),next={};
   for(const k of ["voice","music"]){const original=decoded.tracks[k].file;next[k]={file:original,buffer:original?await ctx.decodeAudioData((await original.arrayBuffer()).slice(0)):null}}
   stop();for(const k of ["voice","music"]){
@@ -79,7 +81,7 @@ $("project-open").addEventListener("change",async e=>{
    $(k+"-info").textContent=next[k].file?next[k].file.name+" · "+format(next[k].buffer.duration)+" · "+next[k].buffer.numberOfChannels+" channel(s)":"No recording loaded."
   }
   $("project-title").value=decoded.title;$("voice-lock").checked=decoded.voiceLocked;
-  attachedStructure=decoded.structure;showStructure();
+  attachedStructure=decoded.structure;showStructure();attachedComposition=decoded.composition;tracks.synth={buffer:null,file:null};$("synth-info").textContent=decoded.composition?"Editable composition restored. Render synth layer to hear it.":"No synthesized layer loaded.";$("synth-gain").value=String(decoded.synthMix.gain);$("synth-mute").checked=decoded.synthMix.mute;showComposition();renderLevels();
   window.DittyTempoUI?.clear();snapshots.length=0;redone.length=0;historyButtons();renderLevels();updateVoiceLock();refresh();window.DittyPlaybackMap?.render(attachedStructure,duration());
   projectStatus("Verified project reopened locally. Both source recordings remain unchanged.")
  }catch(err){projectStatus("Import cancelled or failed: "+err.message+". Existing tracks remain loaded.")}
@@ -94,6 +96,36 @@ $("structure-attach").addEventListener("change",async event=>{
 $("structure-remove").addEventListener("click",()=>{if(projectBusy||!attachedStructure)return;attachedStructure=null;showStructure();projectStatus("Song structure removed from this session. Download your project to save this change.")});
 $("structure-download").addEventListener("click",()=>{if(!attachedStructure||projectBusy)return;const blob=new Blob([JSON.stringify(attachedStructure,null,2)],{type:"application/json"});download(blob,"ditty-attached-structure.ditty-structure");projectStatus("Attached song structure download requested.")});
 showStructure();
+$("composition-attach").addEventListener("change",async event=>{
+ const file=event.target.files?.[0];event.target.value="";if(!file||projectBusy)return;
+ try{if(file.size>270000)throw Error("Composition JSON exceeds import limit.");const valid=window.DittyCompositionModel.validate(JSON.parse(await file.text()));attachedComposition=valid;stop();tracks.synth={buffer:null,file:null};showComposition();$("synth-info").textContent="Composition attached. Render synth to hear it alongside original audio.";refresh();projectStatus("Editable composition attached. Download the .ditty project to preserve it.")}catch(e){projectStatus("Composition attachment rejected: "+e.message+". Existing composition unchanged.")}
+});
+$("composition-map").addEventListener("click",()=>{
+ if(!attachedComposition||projectBusy||synthBusy)return;
+ if(attachedStructure&&!window.confirm("Replace the current song map with section names and bar counts from your attached Sovereign Composer? Your previous song-map notes will not be carried into the new map."))return;
+ try{const structure=window.DittyCompositionBridge.toStructure(attachedComposition);attachedStructure=structure;showStructure();projectStatus("Song map updated from Sovereign Composer. Download your .ditty project to preserve the new map. Audio remains untouched.")}
+ catch(e){projectStatus("Song map conversion rejected: "+e.message)}
+});
+$("composition-remove").addEventListener("click",()=>{if(projectBusy||synthBusy||!attachedComposition)return;attachedComposition=null;stop();tracks.synth={buffer:null,file:null};showComposition();$("synth-info").textContent="No synthesized layer loaded.";refresh();projectStatus("Composition detached locally. Download project to save this change.")});
+$("composition-download").addEventListener("click",()=>{if(!attachedComposition||projectBusy||synthBusy)return;download(new Blob([JSON.stringify(attachedComposition,null,2)],{type:"application/json"}),"ditty-composition.ditty-composition");projectStatus("Editable composition downloaded for Sovereign Composer.")});
+showComposition();
+let synthBusy=false;
+$("synth-render").addEventListener("click",async()=>{
+ if(synthBusy||projectBusy||!attachedComposition)return;
+ synthBusy=true;$("synth-render").disabled=true;$("synth-info").textContent="Rendering editable notes locally. Original audio will remain untouched.";
+ try{
+  const rendered=await window.DittyCompositionRenderer.render(attachedComposition);
+  stop();tracks.synth={file:null,buffer:rendered};
+  $("synth-info").textContent="Synth arrangement rendered: "+format(rendered.duration)+" · "+rendered.numberOfChannels+" channels. Mix and export with the original tracks.";
+  refresh();window.DittyPlaybackMap?.reset();window.DittyPlaybackMap?.render(attachedStructure,duration());
+ }catch(e){$("synth-info").textContent="Synth render failed: "+e.message+". Existing layer remains unchanged."}
+ finally{synthBusy=false;showComposition()}
+});
+$("synth-gain").addEventListener("input",renderLevels);
+$("synth-mute").addEventListener("change",renderLevels);
+$("synth-clear").addEventListener("click",()=>{
+ if(synthBusy||projectBusy)return;stop();tracks.synth={file:null,buffer:null};$("synth-info").textContent="Synth layer cleared. Editable composition preserved.";refresh();showComposition();
+});
 
 /* DITTY-DEV07 — read-only, artist-initiated tempo estimation. */
 (function(){

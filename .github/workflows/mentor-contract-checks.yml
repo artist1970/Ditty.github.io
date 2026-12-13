@@ -8,6 +8,11 @@ on:
       - "playback-map.js"
       - "song-structure.js"
       - "song-structure-model.js"
+      - "sovereign-composition-model.js"
+      - "composition-bridge.js"
+      - "composition-render.js"
+      - "sovereign-composer.html"
+      - "multitrack.html"
       - "ditty-project.js"
       - "multitrack.js"
       - "public-knowledge.js"
@@ -22,6 +27,11 @@ on:
       - "playback-map.js"
       - "song-structure.js"
       - "song-structure-model.js"
+      - "sovereign-composition-model.js"
+      - "composition-bridge.js"
+      - "composition-render.js"
+      - "sovereign-composer.html"
+      - "multitrack.html"
       - "ditty-project.js"
       - "multitrack.js"
       - "public-knowledge.js"
@@ -49,6 +59,9 @@ jobs:
           node --check playback-map.js
           node --check song-structure-model.js
           node --check song-structure.js
+          node --check sovereign-composition-model.js
+          node --check composition-bridge.js
+          node --check composition-render.js
           node --check ditty-project.js
           node --check multitrack.js
           node --check public-knowledge.js
