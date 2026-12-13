@@ -15,6 +15,10 @@ The new `index.html`, `styles.css`, and `app.js` provide:
 
 The recording and trim operations run locally inside the browser, without app-managed uploads or remote generation. **Audio exists only in session memory**; download it before closing. No cloud backup, autosave, AI enhancement, or speech-to-song generation is active.
 
+## Creative Circle — artist-approved mentor planning
+
+The [Creative Circle](creative-circle.html) allows the artist to opt into Eiren (lyrics), Moirai (music) and/or Zelle (visuals) and prepare a downloadable local text handoff. **No live AI mentor conversation or remote integration is active**. See [integration boundaries](docs/creative-circle-integration.md).
+
 ## Artist boundaries
 
 Moirai is the Music Mentor of The Refrain; Zelle specializes in visual art direction. Eiren's songwriting reflection role is distinct. Future AIPCore/CORE, PIDCore, and Creative Spark integration requires a verified authorized interface. No internal CORE or private credentials are copied into this public repository.
