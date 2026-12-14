@@ -45,6 +45,7 @@ function create(opts={}){
   model.segments(valid,b); // fail before overwriting an existing validated session
   timeline=valid;buffers={...b};gains={...levels};paused=Math.min(paused,model.duration(timeline));emit();
  }
+ function setGains(next){gains={...next};for(const n of nodes)n.volume.gain.value=n.clip.gain*(gains[n.clip.source]??1);emit()}
  function subscribe(fn){subs.add(fn);fn(emit());return ()=>subs.delete(fn)}
  async function render(options={}){
   const d=model.duration(timeline),rate=options.sampleRate||44100;
@@ -57,7 +58,7 @@ function create(opts={}){
   schedule(offline,timeline,buffers,0,gains);
   return offline.startRendering();
  }
- return Object.freeze({play,pause,stop,seek,setData,subscribe,render,getState:emit,dispose(){stop();subs.clear();if(ctx){void ctx.close();ctx=null}}});
+ return Object.freeze({play,pause,stop,seek,setData,setGains,subscribe,render,getState:emit,dispose(){stop();subs.clear();if(ctx){void ctx.close();ctx=null}}});
 }
 const api=Object.freeze({schedule,create});
 root.DittyTimelineAudio=api;
