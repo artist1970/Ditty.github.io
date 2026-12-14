@@ -54,7 +54,7 @@ async function main(){
    const current=await window.DittyActiveSong.loadProject();
    return current&&JSON.parse(current.text).timeline?.clips.length===2;
   },null,{timeout:12000});
-  assert.equal(await page.locator("#as-timeline-clips button").count(),2);
+  await page.waitForFunction(()=>document.querySelectorAll("#as-timeline-clips button").length===2,null,{timeout:12000});
   const download=page.waitForEvent("download");
   await page.locator("#as-mix-export").click();
   const saved=await download;
