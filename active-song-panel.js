@@ -14,6 +14,7 @@ panel.innerHTML=`<div class="active-song-head"><div><p class="active-song-eyebro
 main.insertBefore(panel,main.firstChild);
 let current=null,decoded=null,audioContext=null,buffers={},activeKind=null,renderToken=0,timeline=model.empty(),activeClipId=null;
 const transport=root.DittySongTransport||(root.DittySongTransport=root.DittyTimelineAudio.create());
+let previewUntil=null;
 const status=message=>$("as-status").textContent=message;
 function elapsed(t){const n=Math.max(0,Number(t)||0);return Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0")}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
@@ -102,7 +103,7 @@ async function refresh(){
     const row=document.createElement("div");row.className="active-song-track";row.dataset.kind=kind;
     const label=document.createElement("button");label.type="button";label.textContent=(kind==="voice"?"Original voice":"Instrumental")+" · "+file.name+" · "+elapsed(buffer.duration);label.onclick=()=>select(kind);
     const canvas=document.createElement("canvas");canvas.width=900;canvas.height=80;canvas.setAttribute("aria-label",kind+" waveform for "+file.name+"; use numerical inputs for exact range.");
-    canvas.addEventListener("pointerdown",event=>{select(kind);const rect=canvas.getBoundingClientRect();const sec=Math.max(0,Math.min(buffer.duration,(event.clientX-rect.left)/rect.width*buffer.duration));$("as-start").value=sec.toFixed(2);$("as-split").value=sec.toFixed(2)});
+    canvas.addEventListener("pointerdown",event=>{select(kind);const rect=canvas.getBoundingClientRect();const sec=Math.max(0,Math.min(buffer.duration,(event.clientX-rect.left)/rect.width*buffer.duration));$("as-start").value=sec.toFixed(2);$("as-split").value=sec.toFixed(2);try{transport.seek(Math.min(sec,transport.getState().duration))}catch{}});
     canvas.addEventListener("pointerup",event=>{const rect=canvas.getBoundingClientRect();const sec=Math.max(0,Math.min(buffer.duration,(event.clientX-rect.left)/rect.width*buffer.duration));$("as-end").value=sec.toFixed(2);if(Number($("as-start").value)>sec){const old=$("as-start").value;$("as-start").value=sec.toFixed(2);$("as-end").value=old}});
     row.append(label,canvas);rows.push(row);draw(canvas,buffer);
    }catch(e){status("Cannot decode "+kind+" in this browser: "+e.message)}
@@ -162,15 +163,16 @@ $("as-download").onclick=()=>{if(current)download(new Blob([current.text],{type:
 $("as-clear").onclick=async()=>{if(!confirm("Clear the current song from this browser? Your downloaded .ditty files and saved clips remain unchanged."))return;await store.clearProject();await refresh()};
 $("as-track").onchange=e=>select(e.target.value);
 transport.subscribe(state=>{
+ if(previewUntil!==null&&state.playing&&state.position>=previewUntil){previewUntil=null;transport.pause()}
  $("as-song-seek").max=String(Math.max(.001,state.duration));
  $("as-song-seek").value=String(state.position);
  $("as-song-position").textContent=elapsed(state.position)+" / "+elapsed(state.duration);
  $("as-song-play").disabled=!state.duration;
  $("as-song-pause").disabled=!state.playing;
 });
-$("as-song-play").onclick=()=>{void transport.play().catch(e=>status("Playback: "+e.message))};
+$("as-song-play").onclick=()=>{previewUntil=null;void transport.play().catch(e=>status("Playback: "+e.message))};
 $("as-song-pause").onclick=()=>transport.pause();
-$("as-song-stop").onclick=()=>transport.stop();
+$("as-song-stop").onclick=()=>{previewUntil=null;transport.stop()};
 $("as-song-seek").oninput=e=>transport.seek(Number(e.target.value));
 $("as-clip").onchange=e=>selectClip(e.target.value);
 async function commitTimeline(next){
@@ -188,14 +190,15 @@ $("as-clip-apply").onclick=async()=>{
 };
 $("as-clip-delete").onclick=async()=>{if(!activeClipId||!confirm("Remove this clip from the arrangement? Original source remains protected."))return;try{await commitTimeline(model.remove(timeline,activeClipId))}catch(e){status(e.message)}};
 $("as-preview").onclick=async()=>{
- try{const {start,end}=range();transport.seek(start);await transport.play();setTimeout(()=>{if(transport.getState().position>=end)transport.pause()},Math.max(25,(end-start)*1000));status("Previewing song from "+elapsed(start))}
+ try{const {start,end}=range();transport.seek(start);previewUntil=end;await transport.play();status("Previewing song from "+elapsed(start)+" to "+elapsed(end))}
  catch(e){status("Preview failed: "+e.message)}
 };
 $("as-export").onclick=()=>{try{const {buffer,start,end}=range();download(wav(buffer,start,end),activeKind+"-passage.wav");status("Selection exported; original source unchanged.")}catch(e){status(e.message)}};
 $("as-split-btn").onclick=async()=>{
  try{
   if(!activeClipId)throw Error("Select a positioned clip.");
-  const at=Number($("as-split").value),splitAt=timeline.clips.find(c=>c.id===activeClipId).at+at;
+  const at=Number($("as-split").value),clip=timeline.clips.find(c=>c.id===activeClipId);
+  const splitAt=clip.at+at-clip.in;
   const next=model.split(timeline,activeClipId,splitAt,"clip-"+Date.now().toString(36));
   await commitTimeline(next);
  }catch(e){status("Split rejected: "+e.message)}
@@ -208,7 +211,9 @@ $("as-mix-export").onclick=async()=>{
  }catch(e){status("Timeline export failed: "+e.message)}
 };
 $("as-send").onclick=async()=>{
- try{const {start,end}=range();await store.saveTarget(activeKind,start,end);status("Passage selected for Samples & Sound. Opening editor…");
+ try{const {start,end}=range();
+  if(!decoded.timeline){await store.publishTimeline(timeline);const latest=await store.loadProject();if(latest)current=latest}
+  await store.saveTarget(activeKind,start,end);status("Passage selected for Samples & Sound. Opening editor…");
   if(document.getElementById("samplesLabFrame")){location.hash="#page-samples";root.dispatchEvent(new HashChangeEvent("hashchange"));document.getElementById("samplesLabFrame").contentWindow?.postMessage({type:"ditty-load-target"},location.origin)}
   else location.href="sovereign-composer.html#page-samples";
  }catch(e){status(e.message)}
