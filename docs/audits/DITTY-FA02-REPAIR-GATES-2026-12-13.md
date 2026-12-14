@@ -34,5 +34,12 @@ Use a **copy of a recording** and download a `.ditty` backup first.
 
 - The default song section-to-audio mapping uses artist-declared tempo/meter, not beat/onset detection or sample-accurate section labels. Pattern preview uses a separate synth engine; only the **current-song playback** uses the new shared source clip scheduler.
 - Audio only stays local to the originating browser/device, not synchronized across devices. Exported `.ditty` files contain unencrypted original recordings and edits; users must safeguard backups.
-- A full browser integration/E2E regression runner has not yet been added to CI. Contract tests passing is necessary but *insufficient* for production sign-off. Audio rendering timing and generated sample output must be confirmed on a representative Mac Chrome device before merging.
+- An automated Chromium integration runner has now been added through `.github/workflows/timeline-browser-smoke.yml`. It uses a generated WAV, never user files; it checks import, the moving playhead, clip placement and split persistence, WAV export, Multitrack/Composer restoration, a targeted Samples import, and a portable edited take. On commit `0d3db3f0eb52670ef2b8b0482af67af480d87285`, [Chromium smoke run 49188305366](https://github.com/artist1970/Ditty.github.io/actions/runs/49188305366) and [source/model tests 49188305320](https://github.com/artist1970/Ditty.github.io/actions/runs/49188305320) both **PASSED**. Browser automation passing remains *insufficient* for production sign-off without actual Chrome on Mac and artist audio listening. Audio rendering timing and generated sample output must be confirmed on a representative Mac Chrome device before merging.
 - While the shared graph can position/trim/mute source clips, this remains an incremental workstation rather than a complete professional DAW: no automatic beat/time stretch, loop-aware MIDI source regeneration, waveform zoom editor with draggable edge handles, or multi-device cloud sync.
+
+## Verified automation receipt (synthetic audio)
+
+- **Chromium automated browser smoke:** PASS — [run 49188305366](https://github.com/artist1970/Ditty.github.io/actions/runs/49188305366).
+- **Node contract, model and archive integrity tests:** PASS — [run 49188305320](https://github.com/artist1970/Ditty.github.io/actions/runs/49188305320).
+- **Head commit under test:** `0d3db3f0eb52670ef2b8b0482af67af480d87285`.
+- **Live artist Mac Chrome QA:** NOT RUN. Do not equate synthesized test media with real-recording verification.
