@@ -229,7 +229,7 @@ $("as-split-btn").onclick=async()=>{
 $("as-mix-export").onclick=async()=>{
  try{
   status("Rendering positioned clips into a new WAV…");
-  const mixed=await transport.render();download(wav(mixed,0,mixed.duration),"ditty-timeline-mix.wav");
+  const mixed=await transport.render();download(root.DittyWaveClips.wavMix(mixed),"ditty-timeline-mix.wav");
   status("Timeline mix exported. Clip positions and source files preserved.");
  }catch(e){status("Timeline export failed: "+e.message)}
 };
