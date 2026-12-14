@@ -14,6 +14,13 @@ panel.innerHTML=`<div class="active-song-head"><div><p class="active-song-eyebro
 main.insertBefore(panel,main.firstChild);
 let current=null,decoded=null,audioContext=null,buffers={},activeKind=null,renderToken=0,timeline=model.empty(),activeClipId=null;
 const transport=root.DittySongTransport||(root.DittySongTransport=root.DittyTimelineAudio.create());
+const decodedCache=new Map();
+async function bufferedAudio(ctx,file,checksum){
+ if(checksum&&decodedCache.has(checksum))return decodedCache.get(checksum);
+ const buffer=await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));
+ if(checksum){decodedCache.set(checksum,buffer);while(decodedCache.size>4)decodedCache.delete(decodedCache.keys().next().value)}
+ return buffer;
+}
 let previewUntil=null,undoStack=[],redoStack=[],undoSongId=null,localCommit=false;
 const status=message=>$("as-status").textContent=message;
 function elapsed(t){const n=Math.max(0,Number(t)||0);return Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0")}
@@ -101,11 +108,12 @@ async function refresh(){
   $("as-tools").hidden=true;
   if(!current){timeline=model.empty();transport.setData(timeline,{});renderTimeline();const p=document.createElement("p");p.textContent="Import music or audio directly here, or open a saved .ditty project. Your current song will then appear across Ditty pages.";tracks.append(p);await showClips();return}
   decoded=await codec.decode(current.text);if(token!==renderToken)return;
+  const serialized=JSON.parse(current.text);
   const ctx=context();const rows=[];
   for(const kind of ["voice","music"]){
    const file=decoded.tracks[kind].file;if(!file)continue;
    try{
-    const buffer=await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));
+    const buffer=await bufferedAudio(ctx,file,serialized.tracks?.[kind]?.asset?.sha256);
     if(token!==renderToken)return;
     buffers[kind]=buffer;
     const row=document.createElement("div");row.className="active-song-track";row.dataset.kind=kind;
@@ -117,7 +125,7 @@ async function refresh(){
    }catch(e){status("Cannot decode "+kind+" in this browser: "+e.message)}
   }
   for(const [id,file] of Object.entries(decoded.edits||{})){
-   try{buffers[id]=await ctx.decodeAudioData((await file.arrayBuffer()).slice(0))}
+   try{buffers[id]=await bufferedAudio(ctx,file,serialized.edits?.[id]?.sha256)}
    catch(e){status("Derived take cannot be decoded: "+e.message)}
   }
   if(token!==renderToken)return;
