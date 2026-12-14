@@ -41,7 +41,7 @@ function download(blob,name){const url=URL.createObjectURL(blob),a=document.crea
 async function exportMix(){
  if(!loaded())return;const button=$("mix-export");button.disabled=true;
  status("Rendering the same positioned clips used for live playback…");
- try{syncRuntime();const mixed=await timelineTransport.render({sampleRate:44100});download(wav(mixed),"ditty-timeline-mix.wav");status("Shared timeline mix exported. Original audio unchanged.")}
+ try{syncRuntime();const mixed=await timelineTransport.render({sampleRate:44100});download(window.DittyWaveClips.wavMix(mixed),"ditty-timeline-mix.wav");status("Shared timeline mix exported. Original audio unchanged.")}
  catch(e){status("Timeline export failed: "+e.message)}
  finally{button.disabled=!loaded()}
 }
