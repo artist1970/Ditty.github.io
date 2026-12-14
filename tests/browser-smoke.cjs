@@ -27,6 +27,7 @@ async function main(){
   browser=await chromium.launch({headless:true,args:["--no-sandbox","--autoplay-policy=no-user-gesture-required"]});
   const ctx=await browser.newContext({acceptDownloads:true}),page=await ctx.newPage(),errors=[];
   page.on("pageerror",e=>errors.push(e.message));
+  page.on("dialog",dialog=>void dialog.accept());
   await page.goto(origin+"/index.html",{waitUntil:"load"});
   await page.locator("#as-audio").setInputFiles({name:"forensic-test.wav",mimeType:"audio/wav",buffer:wav()});
   await page.waitForFunction(()=>document.querySelector("#as-title")?.textContent.includes("forensic-test"),{timeout:30000});
@@ -47,6 +48,13 @@ async function main(){
    },null,{timeout:12000});
   }catch(e){throw Error("Clip not persisted: "+await page.locator("#as-status").textContent()+" · "+e.message)}
   assert.equal(Number(await page.locator("#as-clip-at").inputValue()),.5);
+  await page.locator("#as-split").fill("1.00");
+  await page.locator("#as-split-btn").click();
+  await page.waitForFunction(async()=>{
+   const current=await window.DittyActiveSong.loadProject();
+   return current&&JSON.parse(current.text).timeline?.clips.length===2;
+  },null,{timeout:12000});
+  assert.equal(await page.locator("#as-timeline-clips button").count(),2);
   const download=page.waitForEvent("download");
   await page.locator("#as-mix-export").click();
   const saved=await download;
@@ -62,8 +70,24 @@ async function main(){
   await page.waitForTimeout(180);
   assert.ok(Number(await page.locator("#as-song-seek").inputValue())>0);
   await page.locator("#as-song-stop").click();
+  await page.locator("#as-start").fill("0");
+  await page.locator("#as-end").fill("0.75");
+  await page.locator("#as-send").click();
+  const sample=page.frameLocator("#samplesLabFrame");
+  await sample.locator("#sampleLoadActive").click();
+  await page.waitForFunction(()=>{
+   const iframe=document.querySelector("#samplesLabFrame");
+   return !!iframe?.contentDocument?.querySelector("#fileInfo")?.textContent?.includes("Current");
+  },null,{timeout:12000});
+  await sample.locator("#normalize").click();
+  await sample.locator("#sampleSaveTake").click();
+  await page.waitForFunction(async()=>{
+   const saved=await window.DittyActiveSong.loadProject();
+   const state=saved?JSON.parse(saved.text):null;
+   return Object.keys(state?.edits||{}).length===1&&state?.timeline?.clips.length===3;
+  },null,{timeout:12000});
   assert.deepEqual(errors,[],"Unexpected browser page exceptions: "+errors.join("; "));
-  console.log("PASS: Chrome import → waveform → playhead → clip move → export → Multitrack → Composer");
+  console.log("PASS: Chromium audio import → playhead → clip move/split → WAV export → Multitrack → Composer → Samples edited take");
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
