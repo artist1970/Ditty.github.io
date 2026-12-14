@@ -40,7 +40,12 @@ async function main(){
   await page.locator("#as-song-stop").click();
   await page.locator("#as-clip-at").fill("0.5");
   await page.locator("#as-clip-apply").click();
-  await page.waitForFunction(()=>document.querySelector("#as-status")?.textContent.includes("Clip arrangement saved"));
+  try{
+   await page.waitForFunction(async()=>{
+    const saved=await window.DittyActiveSong.loadProject();
+    return saved&&JSON.parse(saved.text).timeline?.clips[0]?.at===.5;
+   },null,{timeout:12000});
+  }catch(e){throw Error("Clip not persisted: "+await page.locator("#as-status").textContent()+" · "+e.message)}
   assert.equal(Number(await page.locator("#as-clip-at").inputValue()),.5);
   const download=page.waitForEvent("download");
   await page.locator("#as-mix-export").click();
