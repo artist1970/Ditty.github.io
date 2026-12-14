@@ -123,10 +123,11 @@ function scheduleCurrentSong(){
  if(restoring||projectBusy||synthBusy||!loaded())return;
  clearTimeout(autoTimer);
  autoTimer=setTimeout(()=>{
+  const expectedRevision=lastRevision;
   const state={timeline:arrangement,edits:editedAssets,title:$("project-title").value,voiceLocked:$("voice-lock").checked,structure:attachedStructure,composition:attachedComposition,synthMix:settings().synth,tracks:Object.fromEntries(["voice","music"].map(k=>[k,{file:tracks[k].file,...settings()[k]}]))};
   sessionQueue=sessionQueue.catch(()=>{}).then(async()=>{
    const text=await codec.encode(state);
-   await activeSong.saveProjectText(text,lastRevision);lastRevision=(await activeSong.loadProject()).revision;
+   await activeSong.saveProjectText(text,expectedRevision);lastRevision=(await activeSong.loadProject()).revision;
   }).catch(e=>projectStatus("Local current-song save unavailable: "+e.message+". Download your .ditty project to preserve work."));
  },900);
 }
