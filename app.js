@@ -42,5 +42,5 @@ window.addEventListener("DOMContentLoaded",()=>{void (async()=>{
   const original=decodedProject.tracks.voice.file||decodedProject.tracks.music.file;
   if(original&&!sourceFile){await loadFile(original);announce("Current song source automatically loaded for non-destructive voice editing.")}
  }catch(e){announce("Current song could not be loaded in recorder: "+e.message)}
-}})();
+})();
 });
