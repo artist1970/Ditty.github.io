@@ -23,7 +23,8 @@ function create(opts={}){
  const Audio=opts.AudioContext||root.AudioContext||root.webkitAudioContext;
  let ctx=null,timeline=model.empty(),buffers={},gains={},nodes=[],started=0,paused=0,playing=false,ticker=null,subs=new Set();
  const now=()=>playing&&ctx?Math.min(model.duration(timeline),Math.max(0,ctx.currentTime-started)):paused;
- function emit(){const snapshot=Object.freeze({position:now(),duration:model.duration(timeline),playing});for(const cb of subs)cb(snapshot);return snapshot}
+ function snapshot(){return Object.freeze({position:now(),duration:model.duration(timeline),playing})}
+ function emit(){const state=snapshot();for(const cb of subs)cb(state);return state}
  function teardown(){if(ticker!==null){clearInterval(ticker);ticker=null}for(const n of nodes){try{n.source.stop()}catch{}try{n.source.disconnect()}catch{}try{n.volume.disconnect()}catch{}}nodes=[];playing=false}
  function pause(){if(playing)paused=now();teardown();return emit()}
  function stop(){teardown();paused=0;return emit()}
@@ -46,7 +47,7 @@ function create(opts={}){
   timeline=valid;buffers={...b};gains={...levels};paused=Math.min(paused,model.duration(timeline));emit();
  }
  function setGains(next){gains={...next};for(const n of nodes)n.volume.gain.value=n.clip.gain*(gains[n.clip.source]??1);emit()}
- function subscribe(fn){subs.add(fn);fn(emit());return ()=>subs.delete(fn)}
+ function subscribe(fn){subs.add(fn);fn(snapshot());return ()=>subs.delete(fn)}
  async function render(options={}){
   const d=model.duration(timeline),rate=options.sampleRate||44100;
   if(!d)throw Error("No clip duration to render.");
@@ -58,7 +59,7 @@ function create(opts={}){
   schedule(offline,timeline,buffers,0,gains);
   return offline.startRendering();
  }
- return Object.freeze({play,pause,stop,seek,setData,setGains,subscribe,render,getState:emit,dispose(){stop();subs.clear();if(ctx){void ctx.close();ctx=null}}});
+ return Object.freeze({play,pause,stop,seek,setData,setGains,subscribe,render,getState:snapshot,dispose(){stop();subs.clear();if(ctx){void ctx.close();ctx=null}}});
 }
 const api=Object.freeze({schedule,create});
 root.DittyTimelineAudio=api;
