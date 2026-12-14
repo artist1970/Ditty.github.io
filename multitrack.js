@@ -84,16 +84,19 @@ $("project-save").addEventListener("click",async()=>{
  if(projectBusy||synthBusy)return;if(!loaded()){projectStatus("Import at least one original recording before saving a portable audio project.");return}
  projectBusy=true;$("project-save").disabled=true;projectStatus("Encoding original recordings and checking integrity locally…");
  try{
-  const state={title:$("project-title").value,voiceLocked:$("voice-lock").checked,structure:attachedStructure,composition:attachedComposition,synthMix:settings().synth,tracks:Object.fromEntries(["voice","music"].map(k=>[k,{file:tracks[k].file,...settings()[k]}]))};
-  const text=await codec.encode(state);downloadProject(text);await activeSong.saveProjectText(text);projectStatus("Portable project download requested. Keep the .ditty file safely; it includes your original recordings.")
+  const state={timeline:arrangement,edits:editedAssets,title:$("project-title").value,voiceLocked:$("voice-lock").checked,structure:attachedStructure,composition:attachedComposition,synthMix:settings().synth,tracks:Object.fromEntries(["voice","music"].map(k=>[k,{file:tracks[k].file,...settings()[k]}]))};
+  const text=await codec.encode(state);await activeSong.saveProjectText(text,lastRevision);lastRevision=(await activeSong.loadProject()).revision;downloadProject(text);projectStatus("Portable project download requested. Keep the .ditty file safely; it includes your original recordings.")
  }catch(e){projectStatus("Project save failed: "+e.message)}
  finally{projectBusy=false;$("project-save").disabled=false}
 });
 async function restoreSessionProject(decoded){
- const ctx=await getContext(),next={};
+ const ctx=await getContext(),next={},nextEdits={};
  for(const k of ["voice","music"]){
   const original=decoded.tracks[k].file;
   next[k]={file:original,buffer:original?await ctx.decodeAudioData((await original.arrayBuffer()).slice(0)):null};
+ }
+ for(const [id,file] of Object.entries(decoded.edits||{})){
+  nextEdits[id]=await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));
  }
  stop();
  for(const k of ["voice","music"]){
@@ -102,22 +105,23 @@ async function restoreSessionProject(decoded){
  }
  $("project-title").value=decoded.title;$("voice-lock").checked=decoded.voiceLocked;
  attachedStructure=decoded.structure;showStructure();attachedComposition=decoded.composition;
+ arrangement=decoded.timeline||timelineModel.defaults({voice:next.voice.buffer?.duration,music:next.music.buffer?.duration});editedAssets=decoded.edits||{};editedBuffers=nextEdits;
  tracks.synth={buffer:null,file:null};
  $("synth-info").textContent=decoded.composition?"Editable composition restored. Render synth layer to hear it.":"No synthesized layer loaded.";
  $("synth-gain").value=String(decoded.synthMix.gain);$("synth-mute").checked=decoded.synthMix.mute;showComposition();
  window.DittyTempoUI?.clear();snapshots.length=0;redone.length=0;historyButtons();renderLevels();updateVoiceLock();refresh();
- window.DittyPlaybackMap?.render(attachedStructure,duration());
+ syncRuntime();window.DittyPlaybackMap?.render(attachedStructure,duration());
 }
 const activeSong=window.DittyActiveSong;
-let autoTimer=0,sessionQueue=Promise.resolve(),restoring=false;
+let autoTimer=0,sessionQueue=Promise.resolve(),restoring=false,lastRevision=null;
 function scheduleCurrentSong(){
  if(restoring||projectBusy||synthBusy||!loaded())return;
  clearTimeout(autoTimer);
  autoTimer=setTimeout(()=>{
-  const state={title:$("project-title").value,voiceLocked:$("voice-lock").checked,structure:attachedStructure,composition:attachedComposition,synthMix:settings().synth,tracks:Object.fromEntries(["voice","music"].map(k=>[k,{file:tracks[k].file,...settings()[k]}]))};
+  const state={timeline:arrangement,edits:editedAssets,title:$("project-title").value,voiceLocked:$("voice-lock").checked,structure:attachedStructure,composition:attachedComposition,synthMix:settings().synth,tracks:Object.fromEntries(["voice","music"].map(k=>[k,{file:tracks[k].file,...settings()[k]}]))};
   sessionQueue=sessionQueue.catch(()=>{}).then(async()=>{
    const text=await codec.encode(state);
-   await activeSong.saveProjectText(text);
+   await activeSong.saveProjectText(text,lastRevision);lastRevision=(await activeSong.loadProject()).revision;
   }).catch(e=>projectStatus("Local current-song save unavailable: "+e.message+". Download your .ditty project to preserve work."));
  },900);
 }
@@ -127,11 +131,11 @@ $("project-open").addEventListener("change",async e=>{
  if(loaded()&&!window.confirm("Open a different song and replace this session? Save your current project first."))return;
  projectBusy=true;$("project-save").disabled=true;projectStatus("Verifying portable song and restoring source tracks locally…");
  try{
-  if(file.size>Math.ceil(codec.MAX_TOTAL_BYTES*4/3)+codec.MAX_STRUCTURE_CHARS+codec.MAX_COMPOSITION_CHARS+10000)throw Error("Project file exceeds supported limit.");
+  if(file.size>Math.ceil((codec.MAX_TOTAL_BYTES+codec.MAX_EDIT_BYTES)*4/3)+codec.MAX_STRUCTURE_CHARS+codec.MAX_COMPOSITION_CHARS+16000)throw Error("Project file exceeds supported limit.");
   const text=await file.text(),decoded=await codec.decode(text);
   restoring=true;
   await restoreSessionProject(decoded);
-  await activeSong.saveProjectText(text);
+  await activeSong.saveProjectText(text,null,{newSong:true});lastRevision=(await activeSong.loadProject()).revision;
   projectStatus("Original tracks, composition and song plan restored. Current song is available across Ditty pages.");
  }catch(err){projectStatus("Song import failed: "+err.message)}
  finally{restoring=false;projectBusy=false;$("project-save").disabled=false}
@@ -144,11 +148,25 @@ void (async()=>{
   const session=await activeSong.loadProject();
   if(!session||loaded())return;
   restoring=true;
-  await restoreSessionProject(await codec.decode(session.text));
+  await restoreSessionProject(await codec.decode(session.text));lastRevision=session.revision;
   projectStatus("Current song automatically reopened from local browser storage.");
  }catch(err){projectStatus("Could not automatically reopen current song: "+err.message)}
  finally{restoring=false}
 })();
+activeSong.onChange(event=>{
+ const kind=event?.detail?.kind||event?.data?.kind;
+ if(kind!=="project"||restoring||projectBusy)return;
+ void (async()=>{
+  try{
+   const session=await activeSong.loadProject();
+   if(!session||session.revision===lastRevision||restoring)return;
+   restoring=true;clearTimeout(autoTimer);
+   await restoreSessionProject(await codec.decode(session.text));lastRevision=session.revision;
+   projectStatus("Current song refreshed from another Ditty workspace.");
+  }catch(e){projectStatus("Unable to synchronize song: "+e.message)}
+  finally{restoring=false}
+ })();
+});
 updateVoiceLock();historyButtons();
 $("structure-attach").addEventListener("change",async event=>{
  const file=event.target.files?.[0];event.target.value="";if(!file||projectBusy)return;
@@ -179,14 +197,14 @@ $("synth-render").addEventListener("click",async()=>{
   const rendered=await window.DittyCompositionRenderer.render(attachedComposition,{useHarmonySamples:$("synth-harmony-samples").checked});
   stop();tracks.synth={file:null,buffer:rendered};
   $("synth-info").textContent=($("synth-harmony-samples").checked?"Harmony sample-enabled render (local fallback where unavailable). ":"Local synthesis render. ")+"Synth arrangement: "+format(rendered.duration)+" · "+rendered.numberOfChannels+" channels. Mix and export with the original tracks.";
-  refresh();window.DittyPlaybackMap?.reset();window.DittyPlaybackMap?.render(attachedStructure,duration());
+  refresh();window.DittyPlaybackMap?.reset();syncRuntime();window.DittyPlaybackMap?.render(attachedStructure,duration());
  }catch(e){$("synth-info").textContent="Synth render failed: "+e.message+". Existing layer remains unchanged."}
  finally{synthBusy=false;showComposition()}
 });
 $("synth-gain").addEventListener("input",renderLevels);
 $("synth-mute").addEventListener("change",renderLevels);
 $("synth-clear").addEventListener("click",()=>{
- if(synthBusy||projectBusy)return;stop();tracks.synth={file:null,buffer:null};$("synth-info").textContent="Synth layer cleared. Editable composition preserved.";refresh();showComposition();
+ if(synthBusy||projectBusy)return;stop();tracks.synth={file:null,buffer:null};$("synth-info").textContent="Synth layer cleared. Editable composition preserved.";syncRuntime();refresh();showComposition();
 });
 
 /* DITTY-DEV07 — read-only, artist-initiated tempo estimation. */
