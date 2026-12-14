@@ -3,7 +3,7 @@ const test=require("node:test"),assert=require("node:assert/strict"),fs=require(
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
 test("each source-preview graph controls canonical transport, not its former private player",()=>{
  const graph=read("active-song-panel.js");
- for(const x of ['timelineTransport','DittyTimelineAudio.create()','transport.seek','transport.play()','publishTimeline(next)','id="as-clip-at"','id="as-clip-in"','id="as-clip-out"','id="as-undo"','id="as-redo"','wavMix(mixed)'])assert.ok(graph.includes(x),"Disconnected graph: "+x);
+ for(const x of ['const transport=root.DittySongTransport','DittyTimelineAudio.create()','transport.seek','transport.play()','publishTimeline(next)','id="as-clip-at"','id="as-clip-in"','id="as-clip-out"','id="as-undo"','id="as-redo"','wavMix(mixed)'])assert.ok(graph.includes(x),"Disconnected graph: "+x);
  assert.ok(!graph.includes("player=source"),"Graph must not schedule private preview source");
 });
 test("Multitrack connects original, synthesizer and derived clips to the same scheduler",()=>{
