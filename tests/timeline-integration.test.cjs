@@ -31,7 +31,8 @@ test("shared live scheduler uses clip placement, source offsets and exact gain",
  const scheduled=audio.schedule(ctx,raw,{voice:{duration:6},music:{duration:5}},1,{voice:.5,music:.75});
  assert.equal(scheduled.nodes.length,2);
  assert.deepEqual(ctx.starts,[[0,1,5],[1,1,3]]);
- assert.deepEqual(ctx.gains.map(x=>x.gain.value),[.5,.45]);
+ assert.ok(Math.abs(ctx.gains[0].gain.value-.5)<1e-9);
+ assert.ok(Math.abs(ctx.gains[1].gain.value-.45)<1e-9);
 });
 test("offline renderer follows same clip schedule as live playback",async()=>{
  const live=mockContext(),buffer={duration:8};
