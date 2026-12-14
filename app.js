@@ -35,11 +35,12 @@ byId("stop-record").addEventListener("click",()=>{if(recorder?.state==="recordin
 window.addEventListener("resize",draw);
 draw();
 /* DITTY-CORE03: restore the original voice from this browser's active song. */
-void (async()=>{
+window.addEventListener("DOMContentLoaded",()=>{void (async()=>{
  try{
   const current=await window.DittyActiveSong?.loadProject();if(!current||sourceFile)return;
   const decodedProject=await window.DittyProjectCodec.decode(current.text);
   const original=decodedProject.tracks.voice.file||decodedProject.tracks.music.file;
   if(original&&!sourceFile){await loadFile(original);announce("Current song source automatically loaded for non-destructive voice editing.")}
  }catch(e){announce("Current song could not be loaded in recorder: "+e.message)}
-})();
+}})();
+});
