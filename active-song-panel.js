@@ -83,14 +83,14 @@ async function showClips(){
  }
 }
 async function refresh(){
- const token=++renderToken;stop();
+ const token=++renderToken;transport.pause();
  try{
   current=await store.loadProject();
   $("as-title").textContent=current?.title||"No song selected";
   $("as-download").disabled=!current;$("as-clear").disabled=!current;
   const tracks=$("as-tracks");tracks.replaceChildren();buffers={};decoded=null;activeKind=null;
   $("as-tools").hidden=true;
-  if(!current){const p=document.createElement("p");p.textContent="Import music or audio directly here, or open a saved .ditty project. Your current song will then appear across Ditty pages.";tracks.append(p);await showClips();return}
+  if(!current){timeline=model.empty();transport.setData(timeline,{});renderTimeline();const p=document.createElement("p");p.textContent="Import music or audio directly here, or open a saved .ditty project. Your current song will then appear across Ditty pages.";tracks.append(p);await showClips();return}
   decoded=await codec.decode(current.text);if(token!==renderToken)return;
   const ctx=context();const rows=[];
   for(const kind of ["voice","music"]){
@@ -107,7 +107,16 @@ async function refresh(){
     row.append(label,canvas);rows.push(row);draw(canvas,buffer);
    }catch(e){status("Cannot decode "+kind+" in this browser: "+e.message)}
   }
+  for(const [id,file] of Object.entries(decoded.edits||{})){
+   try{buffers[id]=await ctx.decodeAudioData((await file.arrayBuffer()).slice(0))}
+   catch(e){status("Derived take cannot be decoded: "+e.message)}
+  }
+  if(token!==renderToken)return;
+  timeline=decoded.timeline||model.defaults({voice:buffers.voice?.duration,music:buffers.music?.duration});
+  if(timeline.clips.some(c=>!buffers[c.source]&&c.source!=="synth"))throw Error("Timeline refers to unavailable audio source.");
+  transport.setData(timeline,buffers,{voice:decoded.tracks.voice.gain/100*(decoded.tracks.voice.mute?0:1),music:decoded.tracks.music.gain/100*(decoded.tracks.music.mute?0:1)});
   for(const row of rows)tracks.append(row);
+  renderTimeline();
   if(decoded.composition){const message=document.createElement("p");message.textContent="Editable synthesizer arrangement attached: "+decoded.composition.project.name+". Render its sound in Multitrack.";tracks.append(message)}
   $("as-tools").hidden=rows.length===0;
   if(rows.length)select(buffers.voice?"voice":"music");
@@ -132,10 +141,11 @@ $("as-audio").addEventListener("change",async e=>{
   const decoded=await audioCtx.decodeAudioData(await file.arrayBuffer());
   if(!decoded||!Number.isFinite(decoded.duration)||decoded.duration<=0)throw Error("Audio contains no playable samples.");
   const state=window.DittyAudioImport.assemble(previous,file,role);
+  state.timeline=previous?.timeline||null;state.edits=previous?.edits||{};
   if(!previous)state.title=info.name.replace(/\.[^.]+$/,"").slice(0,140);
   const text=await codec.encode(state);
   if(text.length>store.MAX_CHARS)throw Error("This song exceeds the browser project storage size limit.");
-  await store.saveProjectText(text);
+  await store.saveProjectText(text,existing?.revision||null);
   status("Imported "+info.name+" as "+role+". Original file unchanged; current song saved locally.");
   await refresh();
  }catch(error){
@@ -146,22 +156,56 @@ $("as-import").addEventListener("change",async e=>{
  const file=e.target.files?.[0];e.target.value="";if(!file)return;
  if(file.size>store.MAX_CHARS){status("Project exceeds the shared-session limit.");return}
  if(current&&!confirm("Set this as the current song for all Ditty pages? Existing source files remain in your downloaded project."))return;
- try{status("Verifying and saving original audio to this browser…");await store.saveProjectText(await file.text());await refresh()}catch(err){status("Project could not be opened: "+err.message)}
+ try{status("Verifying and saving original audio to this browser…");await store.saveProjectText(await file.text(),null,{newSong:true});await refresh()}catch(err){status("Project could not be opened: "+err.message)}
 });
 $("as-download").onclick=()=>{if(current)download(new Blob([current.text],{type:"application/json"}),"ditty-current-song.ditty")};
 $("as-clear").onclick=async()=>{if(!confirm("Clear the current song from this browser? Your downloaded .ditty files and saved clips remain unchanged."))return;await store.clearProject();await refresh()};
 $("as-track").onchange=e=>select(e.target.value);
-$("as-preview").onclick=async()=>{try{const {buffer,start,end}=range(),ctx=context();stop();await ctx.resume();const source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);source.start(0,start,end-start);player=source;source.onended=()=>{if(player===source)player=null};status("Playing passage "+elapsed(start)+"–"+elapsed(end))}catch(e){status(e.message)}};
-$("as-export").onclick=()=>{try{const {buffer,start,end}=range();download(wav(buffer,start,end),activeKind+"-passage.wav");status("Selected WAV downloaded. Original recording unchanged.")}catch(e){status(e.message)}};
+transport.subscribe(state=>{
+ $("as-song-seek").max=String(Math.max(.001,state.duration));
+ $("as-song-seek").value=String(state.position);
+ $("as-song-position").textContent=elapsed(state.position)+" / "+elapsed(state.duration);
+ $("as-song-play").disabled=!state.duration;
+ $("as-song-pause").disabled=!state.playing;
+});
+$("as-song-play").onclick=()=>{void transport.play().catch(e=>status("Playback: "+e.message))};
+$("as-song-pause").onclick=()=>transport.pause();
+$("as-song-stop").onclick=()=>transport.stop();
+$("as-song-seek").oninput=e=>transport.seek(Number(e.target.value));
+$("as-clip").onchange=e=>selectClip(e.target.value);
+async function commitTimeline(next){
+ const result=await store.publishTimeline(next);timeline=result;
+ transport.setData(timeline,buffers,{voice:decoded?.tracks.voice.gain/100*(decoded?.tracks.voice.mute?0:1)||0,music:decoded?.tracks.music.gain/100*(decoded?.tracks.music.mute?0:1)||0});
+ renderTimeline();status("Clip arrangement saved into your portable current song. Original audio untouched.");
+}
+$("as-clip-apply").onclick=async()=>{
+ try{if(!activeClipId)throw Error("Select a clip first.");
+  const at=Number($("as-clip-at").value),inside=Number($("as-clip-in").value),out=Number($("as-clip-out").value),gain=Number($("as-clip-gain").value)/100;
+  let updated=model.trim(timeline,activeClipId,inside,out);updated=model.move(updated,activeClipId,at);
+  updated=model.volume(updated,activeClipId,gain);updated=model.mute(updated,activeClipId,$("as-clip-mute").checked);
+  model.segments(updated,buffers);await commitTimeline(updated);
+ }catch(e){status("Clip edit rejected: "+e.message)}
+};
+$("as-clip-delete").onclick=async()=>{if(!activeClipId||!confirm("Remove this clip from the arrangement? Original source remains protected."))return;try{await commitTimeline(model.remove(timeline,activeClipId))}catch(e){status(e.message)}};
+$("as-preview").onclick=async()=>{
+ try{const {start,end}=range();transport.seek(start);await transport.play();setTimeout(()=>{if(transport.getState().position>=end)transport.pause()},Math.max(25,(end-start)*1000));status("Previewing song from "+elapsed(start))}
+ catch(e){status("Preview failed: "+e.message)}
+};
+$("as-export").onclick=()=>{try{const {buffer,start,end}=range();download(wav(buffer,start,end),activeKind+"-passage.wav");status("Selection exported; original source unchanged.")}catch(e){status(e.message)}};
 $("as-split-btn").onclick=async()=>{
  try{
-  const buffer=buffers[activeKind],at=Number($("as-split").value);
-  if(!buffer||!Number.isFinite(at)||at<.02||at>buffer.duration-.02)throw Error("Choose a split point inside the selected track.");
-  const left=wav(buffer,0,at),right=wav(buffer,at,buffer.duration);
-  await store.saveClip({name:activeKind+"-part-1",blob:left,kind:activeKind,start:0,end:at});
-  await store.saveClip({name:activeKind+"-part-2",blob:right,kind:activeKind,start:at,end:buffer.duration});
-  await showClips();status("Split created two non-destructive clips. Original audio is preserved.");
- }catch(e){status("Cannot split: "+e.message)}
+  if(!activeClipId)throw Error("Select a positioned clip.");
+  const at=Number($("as-split").value),splitAt=timeline.clips.find(c=>c.id===activeClipId).at+at;
+  const next=model.split(timeline,activeClipId,splitAt,"clip-"+Date.now().toString(36));
+  await commitTimeline(next);
+ }catch(e){status("Split rejected: "+e.message)}
+};
+$("as-mix-export").onclick=async()=>{
+ try{
+  status("Rendering positioned clips into a new WAV…");
+  const mixed=await transport.render();download(wav(mixed,0,mixed.duration),"ditty-timeline-mix.wav");
+  status("Timeline mix exported. Clip positions and source files preserved.");
+ }catch(e){status("Timeline export failed: "+e.message)}
 };
 $("as-send").onclick=async()=>{
  try{const {start,end}=range();await store.saveTarget(activeKind,start,end);status("Passage selected for Samples & Sound. Opening editor…");
