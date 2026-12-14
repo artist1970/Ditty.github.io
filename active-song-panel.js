@@ -73,6 +73,10 @@ function range(){
  if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end> b.duration+.05||end-start<.01)throw Error("Start and end must define a non-empty passage within the track.");
  return {buffer:b,start,end:Math.min(b.duration,end)};
 }
+function positionForSource(kind,seconds){
+ const clip=timeline.clips.find(c=>c.source===kind&&c.id===activeClipId&&seconds>=c.in&&seconds<=c.out)||timeline.clips.find(c=>c.source===kind&&seconds>=c.in&&seconds<=c.out);
+ return clip?clip.at+seconds-clip.in:Math.min(seconds,model.duration(timeline));
+}
 function wav(buffer,start,end){return root.DittyWaveClips.wavRange(buffer,start,end)}
 async function showClips(){
  const clips=await store.listClips();const area=$("as-clips");area.replaceChildren();if(!clips.length)return;
@@ -107,7 +111,7 @@ async function refresh(){
     const row=document.createElement("div");row.className="active-song-track";row.dataset.kind=kind;
     const label=document.createElement("button");label.type="button";label.textContent=(kind==="voice"?"Original voice":"Instrumental")+" · "+file.name+" · "+elapsed(buffer.duration);label.onclick=()=>select(kind);
     const canvas=document.createElement("canvas");canvas.width=900;canvas.height=80;canvas.setAttribute("aria-label",kind+" waveform for "+file.name+"; use numerical inputs for exact range.");
-    canvas.addEventListener("pointerdown",event=>{select(kind);const rect=canvas.getBoundingClientRect();const sec=Math.max(0,Math.min(buffer.duration,(event.clientX-rect.left)/rect.width*buffer.duration));$("as-start").value=sec.toFixed(2);$("as-split").value=sec.toFixed(2);try{transport.seek(Math.min(sec,transport.getState().duration))}catch{}});
+    canvas.addEventListener("pointerdown",event=>{select(kind);const rect=canvas.getBoundingClientRect();const sec=Math.max(0,Math.min(buffer.duration,(event.clientX-rect.left)/rect.width*buffer.duration));$("as-start").value=sec.toFixed(2);$("as-split").value=sec.toFixed(2);try{transport.seek(Math.min(positionForSource(kind,sec),transport.getState().duration))}catch{}});
     canvas.addEventListener("pointerup",event=>{const rect=canvas.getBoundingClientRect();const sec=Math.max(0,Math.min(buffer.duration,(event.clientX-rect.left)/rect.width*buffer.duration));$("as-end").value=sec.toFixed(2);if(Number($("as-start").value)>sec){const old=$("as-start").value;$("as-start").value=sec.toFixed(2);$("as-end").value=old}});
     row.append(label,canvas);rows.push(row);draw(canvas,buffer);
    }catch(e){status("Cannot decode "+kind+" in this browser: "+e.message)}
@@ -216,7 +220,9 @@ $("as-redo").onclick=async()=>{
 };
 $("as-clip-delete").onclick=async()=>{if(!activeClipId||!confirm("Remove this clip from the arrangement? Original source remains protected."))return;try{await commitTimeline(model.remove(timeline,activeClipId))}catch(e){status(e.message)}};
 $("as-preview").onclick=async()=>{
- try{const {start,end}=range();transport.seek(start);previewUntil=end;await transport.play();status("Previewing song from "+elapsed(start)+" to "+elapsed(end))}
+ try{const {start,end}=range(),begin=positionForSource(activeKind,start),finish=positionForSource(activeKind,end);
+  if(finish<=begin)throw Error("Selected source range is not in an audible timeline clip.");
+  transport.seek(begin);previewUntil=finish;await transport.play();status("Previewing positioned passage from "+elapsed(begin)+" to "+elapsed(finish))}
  catch(e){status("Preview failed: "+e.message)}
 };
 $("as-export").onclick=()=>{try{const {buffer,start,end}=range();download(wav(buffer,start,end),activeKind+"-passage.wav");status("Selection exported; original source unchanged.")}catch(e){status(e.message)}};
