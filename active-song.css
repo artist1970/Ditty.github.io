@@ -27,3 +27,19 @@
 
 /* Distinguish ordinary audio imports from portable Ditty project archives. */
 .active-song-role{display:inline-flex;align-items:center;gap:8px;font-size:16px;color:#FFFEFA}.active-song-role select{font:16px system-ui,sans-serif;padding:9px 8px;min-width:175px;max-width:250px;color:#292727;background:#FFFEFA;border-radius:7px;border:1px solid #a39370}.active-song-role select:focus-visible{outline:3px solid #e0c58e;outline-offset:2px}
+
+/* FA02A–C: true positioned-clip graph and shared playhead. */
+.active-song-transport{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--as-line);border-bottom:1px solid var(--as-line);margin:14px 0}
+.active-song-transport label{flex:1 1 240px;min-width:160px;font-size:16px}
+.active-song-transport input[type=range]{display:block;width:100%;accent-color:#c7a66a}
+.active-song-transport output{font:16px system-ui,sans-serif;color:var(--as-gold)}
+.active-song-timeline{padding:15px 0;border-top:1px solid var(--as-line);margin-top:14px}
+.active-song-timeline h3{font-family:"Cinzel",Georgia,serif;color:var(--as-gold);font-size:23px;margin:0 0 6px}
+#as-timeline-clips{position:relative;display:grid;gap:7px;padding:12px 4px;background:repeating-linear-gradient(90deg,#292c25 0px,#292c25 1px,#1b1d18 1px,#1b1d18 8%);border:1px solid var(--as-line);border-radius:7px;overflow:auto}
+.active-song-positioned{display:block;text-align:left;min-width:60px;min-height:39px;margin-top:2px;margin-bottom:2px;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:7px;background:#4a4434!important;border-color:#b8a06e!important;color:#FFFEFA!important;font-size:16px}
+.active-song-positioned.active{outline:2px solid var(--as-gold);outline-offset:2px}
+.active-song-timeline .active-song-check{align-self:end;display:flex;align-items:center;gap:9px;min-height:45px}
+.active-song-timeline .active-song-check input{width:22px;height:22px;accent-color:#c7a66a}
+.active-song-timeline .active-song-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:800px){.active-song-timeline .active-song-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.active-song-timeline .active-song-fields{grid-template-columns:1fr}}
