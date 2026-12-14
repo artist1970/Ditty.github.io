@@ -242,8 +242,9 @@ $("#sampleLoadActive").onclick=()=>loadActivePassage(true);
 $("#sampleSaveTake").onclick=async()=>{
  if(!buffer){toast("Load or import a sample first.");return}
  try{
-  const id=await window.DittyActiveSong.saveClip({name:name||"Edited sample",blob:wavBlob(buffer),kind:lastActiveTarget?.kind||"edited",start:lastActiveTarget?.start||0,end:lastActiveTarget?.end||buffer.duration});
-  toast("Edited audio saved as derived take in Current Song. Original source unchanged.");
+  if(!confirm("Insert this processed audio as a new editable clip in the current song? The original source recording will remain unchanged."))return;
+  const id=await window.DittyActiveSong.publishEditedTake({name:name||"Edited sample",blob:wavBlob(buffer),kind:lastActiveTarget?.kind||"edited",start:lastActiveTarget?.start||0,end:lastActiveTarget?.end||buffer.duration,duration:buffer.duration});
+  toast("Edited take "+id+" inserted into the current song timeline. Original source preserved; portable .ditty now includes the edited WAV.");
  }catch(e){toast("Cannot save take: "+e.message)}
 };
 window.addEventListener("message",event=>{
