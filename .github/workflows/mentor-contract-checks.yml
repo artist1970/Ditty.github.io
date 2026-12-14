@@ -15,6 +15,11 @@ on:
       - "sovereign-composer.html"
       - "samples-sound-design.html"
       - "multitrack.html"
+      - "timeline-model.js"
+      - "timeline-audio.js"
+      - "timeline-align.js"
+      - "app.js"
+      - "original-studio.html"
       - "active-song-store.js"
       - "audio-import.js"
       - "active-song-panel.js"
@@ -41,6 +46,11 @@ on:
       - "sovereign-composer.html"
       - "samples-sound-design.html"
       - "multitrack.html"
+      - "timeline-model.js"
+      - "timeline-audio.js"
+      - "timeline-align.js"
+      - "app.js"
+      - "original-studio.html"
       - "active-song-store.js"
       - "audio-import.js"
       - "active-song-panel.js"
@@ -77,6 +87,10 @@ jobs:
           node --check composition-bridge.js
           node --check harmony-instruments.js
           node --check composition-render.js
+          node --check timeline-model.js
+          node --check timeline-audio.js
+          node --check timeline-align.js
+          node --check app.js
           node --check active-song-store.js
           node --check audio-import.js
           node --check active-song-panel.js
