@@ -118,7 +118,7 @@ async function restoreSessionProject(decoded){
  syncRuntime();window.DittyPlaybackMap?.render(attachedStructure,duration());
 }
 const activeSong=window.DittyActiveSong;
-let autoTimer=0,sessionQueue=Promise.resolve(),restoring=false,lastRevision=null;
+let autoTimer=0,sessionQueue=Promise.resolve(),restoring=false,lastRevision=null,committing=false;
 function scheduleCurrentSong(){
  if(restoring||projectBusy||synthBusy||!loaded())return;
  clearTimeout(autoTimer);
@@ -127,7 +127,7 @@ function scheduleCurrentSong(){
   const state={timeline:arrangement,edits:editedAssets,title:$("project-title").value,voiceLocked:$("voice-lock").checked,structure:attachedStructure,composition:attachedComposition,synthMix:settings().synth,tracks:Object.fromEntries(["voice","music"].map(k=>[k,{file:tracks[k].file,...settings()[k]}]))};
   sessionQueue=sessionQueue.catch(()=>{}).then(async()=>{
    const text=await codec.encode(state);
-   await activeSong.saveProjectText(text,expectedRevision);lastRevision=(await activeSong.loadProject()).revision;
+   committing=true;try{await activeSong.saveProjectText(text,expectedRevision);lastRevision=(await activeSong.loadProject()).revision}finally{committing=false}
   }).catch(e=>projectStatus("Local current-song save unavailable: "+e.message+". Download your .ditty project to preserve work."));
  },900);
 }
@@ -161,7 +161,7 @@ void (async()=>{
 })();
 activeSong.onChange(event=>{
  const kind=event?.detail?.kind||event?.data?.kind;
- if(kind!=="project"||restoring||projectBusy)return;
+ if(kind!=="project"||restoring||projectBusy||committing)return;
  void (async()=>{
   try{
    const session=await activeSong.loadProject();
