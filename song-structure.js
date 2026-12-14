@@ -27,6 +27,11 @@ function renderTimeline(){
   tile.setAttribute("aria-label",section.label+"; bars "+section.startBar+" to "+section.endBar+". Jump to section editor.");
   tile.addEventListener("click",()=>{
    $("timeline-selection").textContent=section.label+" · Bars "+section.startBar+"–"+section.endBar+" · "+section.bars+" bars.";
+   const audio=window.DittySongTransport,position=window.DittyTimelineAlign.sections(plan).find(x=>x.id===section.id)?.start;
+   if(audio&&Number.isFinite(position)&&audio.getState().duration>0){
+    audio.seek(Math.min(position,audio.getState().duration));
+    status("Shared song playhead moved to estimated "+section.label+" boundary. Source beat alignment is not verified.");
+   }
    const editor=document.getElementById("editor-"+section.id);
    if(editor){editor.scrollIntoView({behavior:"smooth",block:"center"});editor.querySelector("input,select,textarea")?.focus({preventScroll:true})}
   });
