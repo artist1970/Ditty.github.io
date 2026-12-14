@@ -77,7 +77,7 @@ async function main(){
   await sample.locator("#sampleLoadActive").click();
   await page.waitForFunction(()=>{
    const iframe=document.querySelector("#samplesLabFrame");
-   return !!iframe?.contentDocument?.querySelector("#fileInfo")?.textContent?.includes("Current");
+   return !!iframe?.contentDocument?.querySelector("#fileInfo")?.textContent?.includes("forensic-test");
   },null,{timeout:12000});
   await sample.locator("#normalize").click();
   await sample.locator("#sampleSaveTake").click();
