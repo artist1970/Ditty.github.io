@@ -143,6 +143,10 @@ $("as-audio").addEventListener("change",async e=>{
   if(!decoded||!Number.isFinite(decoded.duration)||decoded.duration<=0)throw Error("Audio contains no playable samples.");
   const state=window.DittyAudioImport.assemble(previous,file,role);
   state.timeline=previous?.timeline||null;state.edits=previous?.edits||{};
+  if(state.timeline){
+   if(state.timeline.clips.some(c=>c.source===role&&c.out>decoded.duration+.01))throw Error("New recording is shorter than the existing positioned clip. Adjust its source range before replacement.");
+   if(!state.timeline.clips.some(c=>c.source===role))state.timeline=model.add(state.timeline,{id:"source-"+role,source:role,at:0,in:0,out:decoded.duration,gain:1,mute:false});
+  }else if(!previous)state.timeline=model.defaults({[role]:decoded.duration});
   if(!previous)state.title=info.name.replace(/\.[^.]+$/,"").slice(0,140);
   const text=await codec.encode(state);
   if(text.length>store.MAX_CHARS)throw Error("This song exceeds the browser project storage size limit.");
