@@ -37,7 +37,10 @@ function selectClip(id){
  activeClipId=id;activeKind=c.source;
  $("as-clip").value=id;$("as-clip-at").value=c.at.toFixed(2);$("as-clip-in").value=c.in.toFixed(2);$("as-clip-out").value=c.out.toFixed(2);
  $("as-clip-gain").value=String(Math.round(c.gain*100));$("as-clip-mute").checked=c.mute;
- if(["voice","music"].includes(activeKind)&&buffers[activeKind])select(activeKind,false);
+ if(["voice","music"].includes(activeKind)&&buffers[activeKind]){
+  select(activeKind,false);$("as-start").value=c.in.toFixed(2);$("as-end").value=c.out.toFixed(2);
+  $("as-split").value=((c.in+c.out)/2).toFixed(2);
+ }
 }
 function select(kind,resetClip=true){
  if(!buffers[kind])return;activeKind=kind;const b=buffers[kind];
