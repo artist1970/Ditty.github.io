@@ -51,7 +51,7 @@ function create(opts={}){
  async function render(options={}){
   const d=model.duration(timeline),rate=options.sampleRate||44100;
   if(!d)throw Error("No clip duration to render.");
-  if(d>1200)throw Error("Offline render limited to 20 minutes.");
+  if(d>900)throw Error("Offline render limited to 15 minutes for memory safety.");
   if(!Number.isInteger(rate)||rate<8000||rate>96000)throw Error("Invalid render sample rate.");
   const Offline=options.OfflineAudioContext||root.OfflineAudioContext||root.webkitOfflineAudioContext;
   if(!Offline)throw Error("OfflineAudioContext unavailable.");
