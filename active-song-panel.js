@@ -10,11 +10,11 @@ panel.innerHTML=`<div class="active-song-head"><div><p class="active-song-eyebro
 <p class="active-song-note">The current song automatically follows you between Ditty pages in this browser. No cloud uploads. Original recordings stay intact. Select a region of a track, audition it, split it into derived clips, or send that passage to the Samples &amp; Sound editor.</p>
 <div class="active-song-transport" role="group" aria-label="Unified timeline transport"><button type="button" id="as-song-play">Play song</button><button type="button" id="as-song-pause">Pause</button><button type="button" id="as-song-stop">Stop</button><label>Song position <input type="range" id="as-song-seek" min="0" max="0" step="0.01" value="0" aria-label="Song playhead position"></label><output id="as-song-position">0:00 / 0:00</output></div><div class="active-song-tracks" id="as-tracks"><p class="active-song-note">Import a WAV, M4A, MP3 or other supported audio file here, or open an existing .ditty project.</p></div>
 <div class="active-song-tools" id="as-tools" hidden><div class="active-song-fields"><label>Selected track <select id="as-track"><option value="voice">Original voice</option><option value="music">Instrumental</option></select></label><label>Start (seconds) <input type="number" id="as-start" step="0.01" min="0" value="0"></label><label>End (seconds) <input type="number" id="as-end" step="0.01" min="0" value="0"></label><label>Split point (seconds) <input type="number" id="as-split" step="0.01" min="0" value="0"></label></div><div class="active-song-actions"><button id="as-preview" type="button">Play selection</button><button id="as-export" type="button">Export selected WAV</button><button id="as-split-btn" type="button">Split into two clips</button><button id="as-send" type="button">Edit selection in Samples</button></div></div>
-<section class="active-song-timeline" aria-label="Editable song clips"><h3>Positioned timeline clips</h3><p class="active-song-note">Every clip below controls song playback and exported mix. Original recordings remain untouched.</p><div id="as-timeline-clips"></div><div class="active-song-fields"><label>Clip <select id="as-clip"></select></label><label>Timeline start (s) <input id="as-clip-at" type="number" min="0" step=".01" value="0"></label><label>Source in (s) <input id="as-clip-in" type="number" min="0" step=".01" value="0"></label><label>Source out (s) <input id="as-clip-out" type="number" min="0" step=".01" value="0"></label><label>Clip level (%) <input id="as-clip-gain" type="number" min="0" max="150" step="1" value="100"></label><label class="active-song-check"><input id="as-clip-mute" type="checkbox"> Mute clip</label></div><div class="active-song-actions"><button type="button" id="as-clip-apply">Apply clip changes</button><button type="button" id="as-clip-delete">Remove from song</button><button type="button" id="as-mix-export">Export timeline mix WAV</button></div></section><div class="active-song-clips" id="as-clips"></div><p id="as-status" role="status" aria-live="polite" class="active-song-status">Ready for a local project.</p>`;
+<section class="active-song-timeline" aria-label="Editable song clips"><h3>Positioned timeline clips</h3><p class="active-song-note">Every clip below controls song playback and exported mix. Original recordings remain untouched.</p><div id="as-timeline-clips"></div><div class="active-song-fields"><label>Clip <select id="as-clip"></select></label><label>Timeline start (s) <input id="as-clip-at" type="number" min="0" step=".01" value="0"></label><label>Source in (s) <input id="as-clip-in" type="number" min="0" step=".01" value="0"></label><label>Source out (s) <input id="as-clip-out" type="number" min="0" step=".01" value="0"></label><label>Clip level (%) <input id="as-clip-gain" type="number" min="0" max="150" step="1" value="100"></label><label class="active-song-check"><input id="as-clip-mute" type="checkbox"> Mute clip</label></div><div class="active-song-actions"><button type="button" id="as-clip-apply">Apply clip changes</button><button type="button" id="as-undo">Undo</button><button type="button" id="as-redo">Redo</button><button type="button" id="as-clip-delete">Remove from song</button><button type="button" id="as-mix-export">Export timeline mix WAV</button></div></section><div class="active-song-clips" id="as-clips"></div><p id="as-status" role="status" aria-live="polite" class="active-song-status">Ready for a local project.</p>`;
 main.insertBefore(panel,main.firstChild);
 let current=null,decoded=null,audioContext=null,buffers={},activeKind=null,renderToken=0,timeline=model.empty(),activeClipId=null;
 const transport=root.DittySongTransport||(root.DittySongTransport=root.DittyTimelineAudio.create());
-let previewUntil=null;
+let previewUntil=null,undoStack=[],redoStack=[],undoSongId=null,localCommit=false;
 const status=message=>$("as-status").textContent=message;
 function elapsed(t){const n=Math.max(0,Number(t)||0);return Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0")}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
@@ -87,6 +87,7 @@ async function refresh(){
  const token=++renderToken;transport.pause();
  try{
   current=await store.loadProject();
+  if(current?.songId!==undoSongId){undoStack=[];redoStack=[];undoSongId=current?.songId||null}
   $("as-title").textContent=current?.title||"No song selected";
   $("as-download").disabled=!current;$("as-clear").disabled=!current;
   const tracks=$("as-tracks");tracks.replaceChildren();buffers={};decoded=null;activeKind=null;
@@ -179,10 +180,15 @@ $("as-song-pause").onclick=()=>transport.pause();
 $("as-song-stop").onclick=()=>{previewUntil=null;transport.stop()};
 $("as-song-seek").oninput=e=>transport.seek(Number(e.target.value));
 $("as-clip").onchange=e=>selectClip(e.target.value);
-async function commitTimeline(next){
- const result=await store.publishTimeline(next);timeline=result;
+async function commitTimeline(next,recordHistory=true){
+ const previous=model.clean(timeline);
+ localCommit=true;
+ let result;
+ try{result=await store.publishTimeline(next)}finally{localCommit=false}
+ if(recordHistory){undoStack.push(previous);if(undoStack.length>30)undoStack.shift();redoStack=[]}
+ timeline=result;
  transport.setData(timeline,buffers,{voice:decoded?.tracks.voice.gain/100*(decoded?.tracks.voice.mute?0:1)||0,music:decoded?.tracks.music.gain/100*(decoded?.tracks.music.mute?0:1)||0});
- renderTimeline();status("Clip arrangement saved into your portable current song. Original audio untouched.");
+ renderTimeline();$("as-undo").disabled=!undoStack.length;$("as-redo").disabled=!redoStack.length;status("Clip arrangement saved into your portable current song. Original audio untouched.");
 }
 $("as-clip-apply").onclick=async()=>{
  try{if(!activeClipId)throw Error("Select a clip first.");
@@ -191,6 +197,19 @@ $("as-clip-apply").onclick=async()=>{
   updated=model.volume(updated,activeClipId,gain);updated=model.mute(updated,activeClipId,$("as-clip-mute").checked);
   model.segments(updated,buffers);await commitTimeline(updated);
  }catch(e){status("Clip edit rejected: "+e.message)}
+};
+$("as-undo").disabled=true;$("as-redo").disabled=true;
+$("as-undo").onclick=async()=>{
+ if(!undoStack.length)return;
+ const previous=undoStack.pop(),next=model.clean(timeline);
+ try{await commitTimeline(previous,false);redoStack.push(next)}catch(e){undoStack.push(previous);status("Undo failed: "+e.message)}
+ $("as-undo").disabled=!undoStack.length;$("as-redo").disabled=!redoStack.length;
+};
+$("as-redo").onclick=async()=>{
+ if(!redoStack.length)return;
+ const next=redoStack.pop(),previous=model.clean(timeline);
+ try{await commitTimeline(next,false);undoStack.push(previous)}catch(e){redoStack.push(next);status("Redo failed: "+e.message)}
+ $("as-undo").disabled=!undoStack.length;$("as-redo").disabled=!redoStack.length;
 };
 $("as-clip-delete").onclick=async()=>{if(!activeClipId||!confirm("Remove this clip from the arrangement? Original source remains protected."))return;try{await commitTimeline(model.remove(timeline,activeClipId))}catch(e){status(e.message)}};
 $("as-preview").onclick=async()=>{
@@ -226,6 +245,7 @@ store.onChange(event=>{
  const kind=event?.detail?.kind||event?.data?.kind||"project";
  if(kind==="clip"){void showClips();return}
  if(kind==="target")return;
+ if(!localCommit){undoStack=[];redoStack=[];$("as-undo").disabled=true;$("as-redo").disabled=true}
  void refresh();
 });
 root.addEventListener("pageshow",()=>{void refresh()});
