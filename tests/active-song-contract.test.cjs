@@ -31,7 +31,7 @@ test("track views preserve original recordings while allowing passage editing",(
  const desk=read("active-song-panel.js"),lab=read("samples-sound-design.html");
  assert.ok(desk.includes("wavRange"));
  assert.ok(desk.includes("saveTarget"));
- assert.ok(desk.includes("saveClip"));
+ assert.ok(desk.includes("publishTimeline"));
  assert.ok(lab.includes("sampleLoadActive"));
  assert.ok(lab.includes("sampleSaveTake"));
  assert.ok(lab.includes("Current song passage loaded"));

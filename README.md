@@ -4,6 +4,20 @@
 
 Ditty is a local-first music creation studio within The Refrain and Verve N Veda.
 
+## DITTY-FA02A–F · Canonical Song Graph and Five-Bubble Repair (review branch)
+
+After the [FA01 forensic audit (PR #21)](https://github.com/artist1970/Ditty.github.io/pull/21), the Current Song waveform and Multitrack now use a **shared positioned-clip timeline**. Original recorded audio is immutable. The new `timeline-model.js` defines source IDs, source-in/source-out, a timeline start, per-clip gain and mute, with split, move, trim and optional undo/redo. The `timeline-audio.js` scheduler uses those same clip coordinates for Web Audio playback/seek and offline mix export, so a clip moved on the graph should be moved in the audible mix as well.
+
+**Workflow:** Import WAV/M4A/MP3 or a saved `.ditty` archive. Inspect the real waveform in Current Song, choose a clip from *Positioned timeline clips*, set Timeline start, Source in/out, Clip level and mute, then **Apply clip changes**. Use **Undo** or **Redo** for clip arrangements, **Split into two clips** at a source-coordinate marker, and **Export timeline mix WAV**. The full original waveform remains a source; the editable positioned clips determine arrangement playback. Multitrack has its main transport and WAV exporter directed to the same scheduler.
+
+The Samples & Sound lab still applies local waveform processing; **Save edited passage to current song** now asks for confirmation before adding a new positioned take to the portable project, without replacing the original recording. The `.ditty-project-v1` archive remains backwards compatible but can optionally store the new validated timeline and edited WAV files with SHA-256 checksums. Edited audio is capped at **16 MiB per take / 48 MiB total**; individual manual exports still have their separate 32 MiB limit, and whole-song WAV export is bounded at 160 MiB and 15 minutes at ordinary stereo sampling. The browser's source and quota limits still apply; archive text can grow to approximately 208 MiB with a large collection of assets.
+
+Song Structure section tiles and the Composer's **Seek to section** button now direct the **shared current-song playhead** using an explicitly estimated meter/BPM section start, not fake beat-detection. The Composer distinguishes **Preview selected pattern** (independent synthesizer preview) from **Play current song** (the same original/positioned audio transport as the graph). Synth note generation still needs explicit rendering to become an audible Multitrack layer; section estimates are not guaranteed to match an imported recording's true verse/chorus boundaries.
+
+Storage: the browser's IndexedDB project store uses a stable song ID and readwrite revision-checked transactions for guarded updates. Multitrack's queued autosaves capture the revision at the time of scheduling. Old tabs with stale revisions are rejected rather than silently overwriting newer projects; keep a downloaded backup. The Original Recorder no longer attempts restore until the shared storage dependency has initialized.
+
+**Verification status:** automatic Node model/syntax/contract/portable archive tests must pass; actual Chrome music audition, edits, export, browser memory behavior and parent/child iframe loading still require real-device QA. This is a large opt-in integration PR, not a claim of completed production browser certification.
+
 ## DITTY-UI02 · Sovereign dashboard front door
 
 The `index.html` landing page has been redesigned using the **artist-supplied Sovereign Music Studio HTML** as its visual and information-architecture reference. It uses the dark charcoal/gold palette, top header, left navigation, full-width studio overview, arrangement/track preview, composition instruments, sound, mixing, mentor and project-library sections. Body and controls have been raised to at least 16px for readability.

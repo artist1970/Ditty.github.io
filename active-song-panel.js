@@ -1,23 +1,32 @@
 /* DITTY-CORE03: shared, non-destructive current-song waveform desk. */
 (function(root){"use strict";
-const store=root.DittyActiveSong,codec=root.DittyProjectCodec;
-if(!store||!codec||!root.DittyWaveClips||!root.document||new URLSearchParams(location.search).get("embed")==="1")return;
+const store=root.DittyActiveSong,codec=root.DittyProjectCodec,model=root.DittyTimelineModel;
+if(!store||!codec||!model||!root.DittyTimelineAudio||!root.DittyWaveClips||!root.document||new URLSearchParams(location.search).get("embed")==="1")return;
 const $=id=>document.getElementById(id),main=document.querySelector("main");
 if(!main)return;
 const panel=document.createElement("section");panel.className="active-song-desk";panel.id="ditty-current-song";
 panel.setAttribute("aria-label","Current song and selectable audio tracks");
 panel.innerHTML=`<div class="active-song-head"><div><p class="active-song-eyebrow">SHARED CREATIVE SESSION · LOCAL ONLY</p><h2>Current song <span id="as-title">No song selected</span></h2></div><div class="active-song-actions"><label class="active-song-button" for="as-audio">Import music or audio</label><input type="file" id="as-audio" accept="audio/*,.wav,.mp3,.m4a,.aac,.mp4,.ogg,.oga,.flac,.webm,.aif,.aiff" hidden><label class="active-song-role" for="as-audio-role">Import as <select id="as-audio-role" aria-label="Audio track type"><option value="music">Instrumental / full song</option><option value="voice">Original vocal</option></select></label><label class="active-song-button" for="as-import">Open saved .ditty project</label><input type="file" id="as-import" accept=".ditty,application/json" hidden><button type="button" id="as-download" disabled>Download current song</button><button type="button" id="as-clear" disabled>Clear local session</button></div></div>
 <p class="active-song-note">The current song automatically follows you between Ditty pages in this browser. No cloud uploads. Original recordings stay intact. Select a region of a track, audition it, split it into derived clips, or send that passage to the Samples &amp; Sound editor.</p>
-<div class="active-song-tracks" id="as-tracks"><p class="active-song-note">Import a WAV, M4A, MP3 or other supported audio file here, or open an existing .ditty project.</p></div>
+<div class="active-song-transport" role="group" aria-label="Unified timeline transport"><button type="button" id="as-song-play">Play song</button><button type="button" id="as-song-pause">Pause</button><button type="button" id="as-song-stop">Stop</button><label>Song position <input type="range" id="as-song-seek" min="0" max="0" step="0.01" value="0" aria-label="Song playhead position"></label><output id="as-song-position">0:00 / 0:00</output></div><div class="active-song-tracks" id="as-tracks"><p class="active-song-note">Import a WAV, M4A, MP3 or other supported audio file here, or open an existing .ditty project.</p></div>
 <div class="active-song-tools" id="as-tools" hidden><div class="active-song-fields"><label>Selected track <select id="as-track"><option value="voice">Original voice</option><option value="music">Instrumental</option></select></label><label>Start (seconds) <input type="number" id="as-start" step="0.01" min="0" value="0"></label><label>End (seconds) <input type="number" id="as-end" step="0.01" min="0" value="0"></label><label>Split point (seconds) <input type="number" id="as-split" step="0.01" min="0" value="0"></label></div><div class="active-song-actions"><button id="as-preview" type="button">Play selection</button><button id="as-export" type="button">Export selected WAV</button><button id="as-split-btn" type="button">Split into two clips</button><button id="as-send" type="button">Edit selection in Samples</button></div></div>
-<div class="active-song-clips" id="as-clips"></div><p id="as-status" role="status" aria-live="polite" class="active-song-status">Ready for a local project.</p>`;
+<section class="active-song-timeline" aria-label="Editable song clips"><h3>Positioned timeline clips</h3><p class="active-song-note">Every clip below controls song playback and exported mix. Original recordings remain untouched.</p><div id="as-timeline-clips"></div><div class="active-song-fields"><label>Clip <select id="as-clip"></select></label><label>Timeline start (s) <input id="as-clip-at" type="number" min="0" step=".01" value="0"></label><label>Source in (s) <input id="as-clip-in" type="number" min="0" step=".01" value="0"></label><label>Source out (s) <input id="as-clip-out" type="number" min="0" step=".01" value="0"></label><label>Clip level (%) <input id="as-clip-gain" type="number" min="0" max="150" step="1" value="100"></label><label class="active-song-check"><input id="as-clip-mute" type="checkbox"> Mute clip</label></div><div class="active-song-actions"><button type="button" id="as-clip-apply">Apply clip changes</button><button type="button" id="as-undo">Undo</button><button type="button" id="as-redo">Redo</button><button type="button" id="as-clip-delete">Remove from song</button><button type="button" id="as-mix-export">Export timeline mix WAV</button></div></section><div class="active-song-clips" id="as-clips"></div><p id="as-status" role="status" aria-live="polite" class="active-song-status">Ready for a local project.</p>`;
 main.insertBefore(panel,main.firstChild);
-let current=null,decoded=null,audioContext=null,buffers={},activeKind=null,player=null,renderToken=0;
+let current=null,decoded=null,audioContext=null,buffers={},activeKind=null,renderToken=0,timeline=model.empty(),activeClipId=null;
+const transport=root.DittySongTransport||(root.DittySongTransport=root.DittyTimelineAudio.create());
+const decodedCache=new Map();
+async function bufferedAudio(ctx,file,checksum){
+ if(checksum&&decodedCache.has(checksum))return decodedCache.get(checksum);
+ const buffer=await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));
+ if(checksum){decodedCache.set(checksum,buffer);while(decodedCache.size>4)decodedCache.delete(decodedCache.keys().next().value)}
+ return buffer;
+}
+let previewUntil=null,undoStack=[],redoStack=[],undoSongId=null,localCommit=false;
 const status=message=>$("as-status").textContent=message;
 function elapsed(t){const n=Math.max(0,Number(t)||0);return Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0")}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 function context(){if(!audioContext)audioContext=new (root.AudioContext||root.webkitAudioContext)();return audioContext}
-function stop(){if(player){try{player.stop()}catch{}player=null}}
+function stop(){transport.pause()}
 function draw(canvas,buffer){
  const ctx=canvas.getContext("2d");if(!ctx)return;
  const {width:w,height:h}=canvas,source=buffer.getChannelData(0);
@@ -30,17 +39,50 @@ function draw(canvas,buffer){
  }
  ctx.stroke();
 }
-function select(kind){
+function selectClip(id){
+ const c=timeline.clips.find(x=>x.id===id);if(!c)return;
+ activeClipId=id;activeKind=c.source;
+ $("as-clip").value=id;$("as-clip-at").value=c.at.toFixed(2);$("as-clip-in").value=c.in.toFixed(2);$("as-clip-out").value=c.out.toFixed(2);
+ $("as-clip-gain").value=String(Math.round(c.gain*100));$("as-clip-mute").checked=c.mute;
+ if(["voice","music"].includes(activeKind)&&buffers[activeKind]){
+  select(activeKind,false);$("as-start").value=c.in.toFixed(2);$("as-end").value=c.out.toFixed(2);
+  $("as-split").value=((c.in+c.out)/2).toFixed(2);
+ }
+}
+function select(kind,resetClip=true){
  if(!buffers[kind])return;activeKind=kind;const b=buffers[kind];
  $("as-track").value=kind;$("as-start").value="0";$("as-end").value=b.duration.toFixed(2);$("as-split").value=(b.duration/2).toFixed(2);
  for(const item of panel.querySelectorAll(".active-song-track"))item.classList.toggle("selected",item.dataset.kind===kind);
- status("Selected "+kind+" track · "+elapsed(b.duration)+". Edit start/end for a specific passage.");
+ if(resetClip){const first=timeline.clips.find(c=>c.source===kind);if(first)selectClip(first.id)}
+ status("Selected "+kind+" track · "+elapsed(b.duration)+". Edit the clip placement or target a passage.");
+}
+function renderTimeline(){
+ const area=$("as-timeline-clips"),choice=$("as-clip");area.replaceChildren();choice.replaceChildren();
+ const d=Math.max(.001,model.duration(timeline));
+ for(const c of timeline.clips){
+  const button=document.createElement("button");button.type="button";button.className="active-song-positioned"+(c.id===activeClipId?" active":"");
+  button.setAttribute("aria-label",c.source+" clip "+c.id+" starting at "+c.at.toFixed(2)+" seconds");
+  button.style.marginLeft=(100*c.at/d)+"%";button.style.width=Math.max(2,100*(c.out-c.in)/d)+"%";
+  button.textContent=c.source+" · "+elapsed(c.at)+"–"+elapsed(c.at+c.out-c.in)+(c.mute?" · muted":"");
+  button.onclick=()=>{selectClip(c.id);renderTimeline()};
+  area.append(button);
+  const option=document.createElement("option");option.value=c.id;option.textContent=c.source+" · "+c.id;choice.append(option);
+ }
+ if(activeClipId&&!timeline.clips.some(c=>c.id===activeClipId))activeClipId=null;
+ if(!activeClipId&&timeline.clips.length)activeClipId=timeline.clips[0].id;
+ if(activeClipId){selectClip(activeClipId);choice.value=activeClipId}
+ $("as-clip-apply").disabled=!activeClipId;$("as-clip-delete").disabled=!activeClipId;
+ $("as-mix-export").disabled=!timeline.clips.length;
 }
 function range(){
  const b=buffers[activeKind];if(!b)throw Error("Select a track first.");
  const start=Number($("as-start").value),end=Number($("as-end").value);
  if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end> b.duration+.05||end-start<.01)throw Error("Start and end must define a non-empty passage within the track.");
  return {buffer:b,start,end:Math.min(b.duration,end)};
+}
+function positionForSource(kind,seconds){
+ const clip=timeline.clips.find(c=>c.source===kind&&c.id===activeClipId&&seconds>=c.in&&seconds<=c.out)||timeline.clips.find(c=>c.source===kind&&seconds>=c.in&&seconds<=c.out);
+ return clip?clip.at+seconds-clip.in:Math.min(seconds,model.duration(timeline));
 }
 function wav(buffer,start,end){return root.DittyWaveClips.wavRange(buffer,start,end)}
 async function showClips(){
@@ -56,31 +98,42 @@ async function showClips(){
  }
 }
 async function refresh(){
- const token=++renderToken;stop();
+ const token=++renderToken;transport.pause();
  try{
   current=await store.loadProject();
+  if(current?.songId!==undoSongId){undoStack=[];redoStack=[];undoSongId=current?.songId||null}
   $("as-title").textContent=current?.title||"No song selected";
   $("as-download").disabled=!current;$("as-clear").disabled=!current;
   const tracks=$("as-tracks");tracks.replaceChildren();buffers={};decoded=null;activeKind=null;
   $("as-tools").hidden=true;
-  if(!current){const p=document.createElement("p");p.textContent="Import music or audio directly here, or open a saved .ditty project. Your current song will then appear across Ditty pages.";tracks.append(p);await showClips();return}
+  if(!current){timeline=model.empty();transport.setData(timeline,{});renderTimeline();const p=document.createElement("p");p.textContent="Import music or audio directly here, or open a saved .ditty project. Your current song will then appear across Ditty pages.";tracks.append(p);await showClips();return}
   decoded=await codec.decode(current.text);if(token!==renderToken)return;
+  const serialized=JSON.parse(current.text);
   const ctx=context();const rows=[];
   for(const kind of ["voice","music"]){
    const file=decoded.tracks[kind].file;if(!file)continue;
    try{
-    const buffer=await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));
+    const buffer=await bufferedAudio(ctx,file,serialized.tracks?.[kind]?.asset?.sha256);
     if(token!==renderToken)return;
     buffers[kind]=buffer;
     const row=document.createElement("div");row.className="active-song-track";row.dataset.kind=kind;
     const label=document.createElement("button");label.type="button";label.textContent=(kind==="voice"?"Original voice":"Instrumental")+" · "+file.name+" · "+elapsed(buffer.duration);label.onclick=()=>select(kind);
     const canvas=document.createElement("canvas");canvas.width=900;canvas.height=80;canvas.setAttribute("aria-label",kind+" waveform for "+file.name+"; use numerical inputs for exact range.");
-    canvas.addEventListener("pointerdown",event=>{select(kind);const rect=canvas.getBoundingClientRect();const sec=Math.max(0,Math.min(buffer.duration,(event.clientX-rect.left)/rect.width*buffer.duration));$("as-start").value=sec.toFixed(2);$("as-split").value=sec.toFixed(2)});
+    canvas.addEventListener("pointerdown",event=>{select(kind);const rect=canvas.getBoundingClientRect();const sec=Math.max(0,Math.min(buffer.duration,(event.clientX-rect.left)/rect.width*buffer.duration));$("as-start").value=sec.toFixed(2);$("as-split").value=sec.toFixed(2);try{transport.seek(Math.min(positionForSource(kind,sec),transport.getState().duration))}catch{}});
     canvas.addEventListener("pointerup",event=>{const rect=canvas.getBoundingClientRect();const sec=Math.max(0,Math.min(buffer.duration,(event.clientX-rect.left)/rect.width*buffer.duration));$("as-end").value=sec.toFixed(2);if(Number($("as-start").value)>sec){const old=$("as-start").value;$("as-start").value=sec.toFixed(2);$("as-end").value=old}});
     row.append(label,canvas);rows.push(row);draw(canvas,buffer);
    }catch(e){status("Cannot decode "+kind+" in this browser: "+e.message)}
   }
+  for(const [id,file] of Object.entries(decoded.edits||{})){
+   try{buffers[id]=await bufferedAudio(ctx,file,serialized.edits?.[id]?.sha256)}
+   catch(e){status("Derived take cannot be decoded: "+e.message)}
+  }
+  if(token!==renderToken)return;
+  timeline=decoded.timeline||model.defaults({voice:buffers.voice?.duration,music:buffers.music?.duration});
+  if(timeline.clips.some(c=>!buffers[c.source]&&c.source!=="synth"))throw Error("Timeline refers to unavailable audio source.");
+  transport.setData(timeline,buffers,{voice:decoded.tracks.voice.gain/100*(decoded.tracks.voice.mute?0:1),music:decoded.tracks.music.gain/100*(decoded.tracks.music.mute?0:1)});
   for(const row of rows)tracks.append(row);
+  renderTimeline();
   if(decoded.composition){const message=document.createElement("p");message.textContent="Editable synthesizer arrangement attached: "+decoded.composition.project.name+". Render its sound in Multitrack.";tracks.append(message)}
   $("as-tools").hidden=rows.length===0;
   if(rows.length)select(buffers.voice?"voice":"music");
@@ -105,10 +158,15 @@ $("as-audio").addEventListener("change",async e=>{
   const decoded=await audioCtx.decodeAudioData(await file.arrayBuffer());
   if(!decoded||!Number.isFinite(decoded.duration)||decoded.duration<=0)throw Error("Audio contains no playable samples.");
   const state=window.DittyAudioImport.assemble(previous,file,role);
+  state.timeline=previous?.timeline||null;state.edits=previous?.edits||{};
+  if(state.timeline){
+   if(state.timeline.clips.some(c=>c.source===role&&c.out>decoded.duration+.01))throw Error("New recording is shorter than the existing positioned clip. Adjust its source range before replacement.");
+   if(!state.timeline.clips.some(c=>c.source===role))state.timeline=model.add(state.timeline,{id:"source-"+role,source:role,at:0,in:0,out:decoded.duration,gain:1,mute:false});
+  }else if(!previous)state.timeline=model.defaults({[role]:decoded.duration});
   if(!previous)state.title=info.name.replace(/\.[^.]+$/,"").slice(0,140);
   const text=await codec.encode(state);
   if(text.length>store.MAX_CHARS)throw Error("This song exceeds the browser project storage size limit.");
-  await store.saveProjectText(text);
+  await store.saveProjectText(text,existing?.revision||null);
   status("Imported "+info.name+" as "+role+". Original file unchanged; current song saved locally.");
   await refresh();
  }catch(error){
@@ -119,25 +177,83 @@ $("as-import").addEventListener("change",async e=>{
  const file=e.target.files?.[0];e.target.value="";if(!file)return;
  if(file.size>store.MAX_CHARS){status("Project exceeds the shared-session limit.");return}
  if(current&&!confirm("Set this as the current song for all Ditty pages? Existing source files remain in your downloaded project."))return;
- try{status("Verifying and saving original audio to this browser…");await store.saveProjectText(await file.text());await refresh()}catch(err){status("Project could not be opened: "+err.message)}
+ try{status("Verifying and saving original audio to this browser…");await store.saveProjectText(await file.text(),null,{newSong:true});await refresh()}catch(err){status("Project could not be opened: "+err.message)}
 });
 $("as-download").onclick=()=>{if(current)download(new Blob([current.text],{type:"application/json"}),"ditty-current-song.ditty")};
 $("as-clear").onclick=async()=>{if(!confirm("Clear the current song from this browser? Your downloaded .ditty files and saved clips remain unchanged."))return;await store.clearProject();await refresh()};
 $("as-track").onchange=e=>select(e.target.value);
-$("as-preview").onclick=async()=>{try{const {buffer,start,end}=range(),ctx=context();stop();await ctx.resume();const source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);source.start(0,start,end-start);player=source;source.onended=()=>{if(player===source)player=null};status("Playing passage "+elapsed(start)+"–"+elapsed(end))}catch(e){status(e.message)}};
-$("as-export").onclick=()=>{try{const {buffer,start,end}=range();download(wav(buffer,start,end),activeKind+"-passage.wav");status("Selected WAV downloaded. Original recording unchanged.")}catch(e){status(e.message)}};
+transport.subscribe(state=>{
+ if(previewUntil!==null&&state.playing&&state.position>=previewUntil){previewUntil=null;transport.pause()}
+ $("as-song-seek").max=String(Math.max(.001,state.duration));
+ $("as-song-seek").value=String(state.position);
+ $("as-song-position").textContent=elapsed(state.position)+" / "+elapsed(state.duration);
+ $("as-song-play").disabled=!state.duration;
+ $("as-song-pause").disabled=!state.playing;
+});
+$("as-song-play").onclick=()=>{previewUntil=null;void transport.play().catch(e=>status("Playback: "+e.message))};
+$("as-song-pause").onclick=()=>transport.pause();
+$("as-song-stop").onclick=()=>{previewUntil=null;transport.stop()};
+$("as-song-seek").oninput=e=>transport.seek(Number(e.target.value));
+$("as-clip").onchange=e=>selectClip(e.target.value);
+async function commitTimeline(next,recordHistory=true){
+ const previous=model.clean(timeline);
+ localCommit=true;
+ let result;
+ try{result=await store.publishTimeline(next)}finally{localCommit=false}
+ if(recordHistory){undoStack.push(previous);if(undoStack.length>30)undoStack.shift();redoStack=[]}
+ timeline=result;
+ transport.setData(timeline,buffers,{voice:decoded?.tracks.voice.gain/100*(decoded?.tracks.voice.mute?0:1)||0,music:decoded?.tracks.music.gain/100*(decoded?.tracks.music.mute?0:1)||0});
+ renderTimeline();$("as-undo").disabled=!undoStack.length;$("as-redo").disabled=!redoStack.length;status("Clip arrangement saved into your portable current song. Original audio untouched.");
+}
+$("as-clip-apply").onclick=async()=>{
+ try{if(!activeClipId)throw Error("Select a clip first.");
+  const at=Number($("as-clip-at").value),inside=Number($("as-clip-in").value),out=Number($("as-clip-out").value),gain=Number($("as-clip-gain").value)/100;
+  let updated=model.trim(timeline,activeClipId,inside,out);updated=model.move(updated,activeClipId,at);
+  updated=model.volume(updated,activeClipId,gain);updated=model.mute(updated,activeClipId,$("as-clip-mute").checked);
+  model.segments(updated,buffers);await commitTimeline(updated);
+ }catch(e){status("Clip edit rejected: "+e.message)}
+};
+$("as-undo").disabled=true;$("as-redo").disabled=true;
+$("as-undo").onclick=async()=>{
+ if(!undoStack.length)return;
+ const previous=undoStack.pop(),next=model.clean(timeline);
+ try{await commitTimeline(previous,false);redoStack.push(next)}catch(e){undoStack.push(previous);status("Undo failed: "+e.message)}
+ $("as-undo").disabled=!undoStack.length;$("as-redo").disabled=!redoStack.length;
+};
+$("as-redo").onclick=async()=>{
+ if(!redoStack.length)return;
+ const next=redoStack.pop(),previous=model.clean(timeline);
+ try{await commitTimeline(next,false);undoStack.push(previous)}catch(e){redoStack.push(next);status("Redo failed: "+e.message)}
+ $("as-undo").disabled=!undoStack.length;$("as-redo").disabled=!redoStack.length;
+};
+$("as-clip-delete").onclick=async()=>{if(!activeClipId||!confirm("Remove this clip from the arrangement? Original source remains protected."))return;try{await commitTimeline(model.remove(timeline,activeClipId))}catch(e){status(e.message)}};
+$("as-preview").onclick=async()=>{
+ try{const {start,end}=range(),begin=positionForSource(activeKind,start),finish=positionForSource(activeKind,end);
+  if(finish<=begin)throw Error("Selected source range is not in an audible timeline clip.");
+  transport.seek(begin);previewUntil=finish;await transport.play();status("Previewing positioned passage from "+elapsed(begin)+" to "+elapsed(finish))}
+ catch(e){status("Preview failed: "+e.message)}
+};
+$("as-export").onclick=()=>{try{const {buffer,start,end}=range();download(wav(buffer,start,end),activeKind+"-passage.wav");status("Selection exported; original source unchanged.")}catch(e){status(e.message)}};
 $("as-split-btn").onclick=async()=>{
  try{
-  const buffer=buffers[activeKind],at=Number($("as-split").value);
-  if(!buffer||!Number.isFinite(at)||at<.02||at>buffer.duration-.02)throw Error("Choose a split point inside the selected track.");
-  const left=wav(buffer,0,at),right=wav(buffer,at,buffer.duration);
-  await store.saveClip({name:activeKind+"-part-1",blob:left,kind:activeKind,start:0,end:at});
-  await store.saveClip({name:activeKind+"-part-2",blob:right,kind:activeKind,start:at,end:buffer.duration});
-  await showClips();status("Split created two non-destructive clips. Original audio is preserved.");
- }catch(e){status("Cannot split: "+e.message)}
+  if(!activeClipId)throw Error("Select a positioned clip.");
+  const at=Number($("as-split").value),clip=timeline.clips.find(c=>c.id===activeClipId);
+  const splitAt=clip.at+at-clip.in;
+  const next=model.split(timeline,activeClipId,splitAt,"clip-"+Date.now().toString(36));
+  await commitTimeline(next);
+ }catch(e){status("Split rejected: "+e.message)}
+};
+$("as-mix-export").onclick=async()=>{
+ try{
+  status("Rendering positioned clips into a new WAV…");
+  const mixed=await transport.render();download(root.DittyWaveClips.wavMix(mixed),"ditty-timeline-mix.wav");
+  status("Timeline mix exported. Clip positions and source files preserved.");
+ }catch(e){status("Timeline export failed: "+e.message)}
 };
 $("as-send").onclick=async()=>{
- try{const {start,end}=range();await store.saveTarget(activeKind,start,end);status("Passage selected for Samples & Sound. Opening editor…");
+ try{const {start,end}=range();
+  if(!decoded.timeline){await store.publishTimeline(timeline);const latest=await store.loadProject();if(latest)current=latest}
+  await store.saveTarget(activeKind,start,end);status("Passage selected for Samples & Sound. Opening editor…");
   if(document.getElementById("samplesLabFrame")){location.hash="#page-samples";root.dispatchEvent(new HashChangeEvent("hashchange"));document.getElementById("samplesLabFrame").contentWindow?.postMessage({type:"ditty-load-target"},location.origin)}
   else location.href="sovereign-composer.html#page-samples";
  }catch(e){status(e.message)}
@@ -146,6 +262,7 @@ store.onChange(event=>{
  const kind=event?.detail?.kind||event?.data?.kind||"project";
  if(kind==="clip"){void showClips();return}
  if(kind==="target")return;
+ if(!localCommit){undoStack=[];redoStack=[];$("as-undo").disabled=true;$("as-redo").disabled=true}
  void refresh();
 });
 root.addEventListener("pageshow",()=>{void refresh()});
