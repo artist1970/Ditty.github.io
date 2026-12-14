@@ -1,23 +1,24 @@
 /* DITTY-CORE03: shared, non-destructive current-song waveform desk. */
 (function(root){"use strict";
-const store=root.DittyActiveSong,codec=root.DittyProjectCodec;
-if(!store||!codec||!root.DittyWaveClips||!root.document||new URLSearchParams(location.search).get("embed")==="1")return;
+const store=root.DittyActiveSong,codec=root.DittyProjectCodec,model=root.DittyTimelineModel;
+if(!store||!codec||!model||!root.DittyTimelineAudio||!root.DittyWaveClips||!root.document||new URLSearchParams(location.search).get("embed")==="1")return;
 const $=id=>document.getElementById(id),main=document.querySelector("main");
 if(!main)return;
 const panel=document.createElement("section");panel.className="active-song-desk";panel.id="ditty-current-song";
 panel.setAttribute("aria-label","Current song and selectable audio tracks");
 panel.innerHTML=`<div class="active-song-head"><div><p class="active-song-eyebrow">SHARED CREATIVE SESSION · LOCAL ONLY</p><h2>Current song <span id="as-title">No song selected</span></h2></div><div class="active-song-actions"><label class="active-song-button" for="as-audio">Import music or audio</label><input type="file" id="as-audio" accept="audio/*,.wav,.mp3,.m4a,.aac,.mp4,.ogg,.oga,.flac,.webm,.aif,.aiff" hidden><label class="active-song-role" for="as-audio-role">Import as <select id="as-audio-role" aria-label="Audio track type"><option value="music">Instrumental / full song</option><option value="voice">Original vocal</option></select></label><label class="active-song-button" for="as-import">Open saved .ditty project</label><input type="file" id="as-import" accept=".ditty,application/json" hidden><button type="button" id="as-download" disabled>Download current song</button><button type="button" id="as-clear" disabled>Clear local session</button></div></div>
 <p class="active-song-note">The current song automatically follows you between Ditty pages in this browser. No cloud uploads. Original recordings stay intact. Select a region of a track, audition it, split it into derived clips, or send that passage to the Samples &amp; Sound editor.</p>
-<div class="active-song-tracks" id="as-tracks"><p class="active-song-note">Import a WAV, M4A, MP3 or other supported audio file here, or open an existing .ditty project.</p></div>
+<div class="active-song-transport" role="group" aria-label="Unified timeline transport"><button type="button" id="as-song-play">Play song</button><button type="button" id="as-song-pause">Pause</button><button type="button" id="as-song-stop">Stop</button><label>Song position <input type="range" id="as-song-seek" min="0" max="0" step="0.01" value="0" aria-label="Song playhead position"></label><output id="as-song-position">0:00 / 0:00</output></div><div class="active-song-tracks" id="as-tracks"><p class="active-song-note">Import a WAV, M4A, MP3 or other supported audio file here, or open an existing .ditty project.</p></div>
 <div class="active-song-tools" id="as-tools" hidden><div class="active-song-fields"><label>Selected track <select id="as-track"><option value="voice">Original voice</option><option value="music">Instrumental</option></select></label><label>Start (seconds) <input type="number" id="as-start" step="0.01" min="0" value="0"></label><label>End (seconds) <input type="number" id="as-end" step="0.01" min="0" value="0"></label><label>Split point (seconds) <input type="number" id="as-split" step="0.01" min="0" value="0"></label></div><div class="active-song-actions"><button id="as-preview" type="button">Play selection</button><button id="as-export" type="button">Export selected WAV</button><button id="as-split-btn" type="button">Split into two clips</button><button id="as-send" type="button">Edit selection in Samples</button></div></div>
-<div class="active-song-clips" id="as-clips"></div><p id="as-status" role="status" aria-live="polite" class="active-song-status">Ready for a local project.</p>`;
+<section class="active-song-timeline" aria-label="Editable song clips"><h3>Positioned timeline clips</h3><p class="active-song-note">Every clip below controls song playback and exported mix. Original recordings remain untouched.</p><div id="as-timeline-clips"></div><div class="active-song-fields"><label>Clip <select id="as-clip"></select></label><label>Timeline start (s) <input id="as-clip-at" type="number" min="0" step=".01" value="0"></label><label>Source in (s) <input id="as-clip-in" type="number" min="0" step=".01" value="0"></label><label>Source out (s) <input id="as-clip-out" type="number" min="0" step=".01" value="0"></label><label>Clip level (%) <input id="as-clip-gain" type="number" min="0" max="150" step="1" value="100"></label><label class="active-song-check"><input id="as-clip-mute" type="checkbox"> Mute clip</label></div><div class="active-song-actions"><button type="button" id="as-clip-apply">Apply clip changes</button><button type="button" id="as-clip-delete">Remove from song</button><button type="button" id="as-mix-export">Export timeline mix WAV</button></div></section><div class="active-song-clips" id="as-clips"></div><p id="as-status" role="status" aria-live="polite" class="active-song-status">Ready for a local project.</p>`;
 main.insertBefore(panel,main.firstChild);
-let current=null,decoded=null,audioContext=null,buffers={},activeKind=null,player=null,renderToken=0;
+let current=null,decoded=null,audioContext=null,buffers={},activeKind=null,renderToken=0,timeline=model.empty(),activeClipId=null;
+const transport=root.DittySongTransport||(root.DittySongTransport=root.DittyTimelineAudio.create());
 const status=message=>$("as-status").textContent=message;
 function elapsed(t){const n=Math.max(0,Number(t)||0);return Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0")}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 function context(){if(!audioContext)audioContext=new (root.AudioContext||root.webkitAudioContext)();return audioContext}
-function stop(){if(player){try{player.stop()}catch{}player=null}}
+function stop(){transport.pause()}
 function draw(canvas,buffer){
  const ctx=canvas.getContext("2d");if(!ctx)return;
  const {width:w,height:h}=canvas,source=buffer.getChannelData(0);
@@ -30,11 +31,37 @@ function draw(canvas,buffer){
  }
  ctx.stroke();
 }
-function select(kind){
+function selectClip(id){
+ const c=timeline.clips.find(x=>x.id===id);if(!c)return;
+ activeClipId=id;activeKind=c.source;
+ $("as-clip").value=id;$("as-clip-at").value=c.at.toFixed(2);$("as-clip-in").value=c.in.toFixed(2);$("as-clip-out").value=c.out.toFixed(2);
+ $("as-clip-gain").value=String(Math.round(c.gain*100));$("as-clip-mute").checked=c.mute;
+ if(["voice","music"].includes(activeKind)&&buffers[activeKind])select(activeKind,false);
+}
+function select(kind,resetClip=true){
  if(!buffers[kind])return;activeKind=kind;const b=buffers[kind];
  $("as-track").value=kind;$("as-start").value="0";$("as-end").value=b.duration.toFixed(2);$("as-split").value=(b.duration/2).toFixed(2);
  for(const item of panel.querySelectorAll(".active-song-track"))item.classList.toggle("selected",item.dataset.kind===kind);
- status("Selected "+kind+" track · "+elapsed(b.duration)+". Edit start/end for a specific passage.");
+ if(resetClip){const first=timeline.clips.find(c=>c.source===kind);if(first)selectClip(first.id)}
+ status("Selected "+kind+" track · "+elapsed(b.duration)+". Edit the clip placement or target a passage.");
+}
+function renderTimeline(){
+ const area=$("as-timeline-clips"),choice=$("as-clip");area.replaceChildren();choice.replaceChildren();
+ const d=Math.max(.001,model.duration(timeline));
+ for(const c of timeline.clips){
+  const button=document.createElement("button");button.type="button";button.className="active-song-positioned"+(c.id===activeClipId?" active":"");
+  button.setAttribute("aria-label",c.source+" clip "+c.id+" starting at "+c.at.toFixed(2)+" seconds");
+  button.style.marginLeft=(100*c.at/d)+"%";button.style.width=Math.max(2,100*(c.out-c.in)/d)+"%";
+  button.textContent=c.source+" · "+elapsed(c.at)+"–"+elapsed(c.at+c.out-c.in)+(c.mute?" · muted":"");
+  button.onclick=()=>{selectClip(c.id);renderTimeline()};
+  area.append(button);
+  const option=document.createElement("option");option.value=c.id;option.textContent=c.source+" · "+c.id;choice.append(option);
+ }
+ if(activeClipId&&!timeline.clips.some(c=>c.id===activeClipId))activeClipId=null;
+ if(!activeClipId&&timeline.clips.length)activeClipId=timeline.clips[0].id;
+ if(activeClipId){selectClip(activeClipId);choice.value=activeClipId}
+ $("as-clip-apply").disabled=!activeClipId;$("as-clip-delete").disabled=!activeClipId;
+ $("as-mix-export").disabled=!timeline.clips.length;
 }
 function range(){
  const b=buffers[activeKind];if(!b)throw Error("Select a track first.");
