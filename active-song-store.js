@@ -89,7 +89,7 @@ async function publishTimeline(input){
  const next=await codec.encode({...decoded,timeline});
  await saveProjectText(next,current.revision);return timeline;
 }
-async function publishEditedTake({name,blob,kind,start,end}){
+async function publishEditedTake({name,blob,kind,start,end,duration}){
  if(!(blob instanceof Blob)||!blob.size||blob.size>root.DittyProjectCodec.MAX_EDIT_SINGLE)throw Error("Edited take exceeds the 16 MiB portable limit.");
  const current=await loadProject();if(!current)throw Error("No song selected.");
  const decoded=await root.DittyProjectCodec.decode(current.text);
@@ -98,8 +98,9 @@ async function publishEditedTake({name,blob,kind,start,end}){
  const file=new File([blob],String(name||"Edited take").slice(0,120)+".wav",{type:"audio/wav"});
  const edits={...(decoded.edits||{}),[id]:file};
  const model=root.DittyTimelineModel;
- let timeline=decoded.timeline||model.defaults({});
- const length=Math.max(.001,Math.min(1200,Number(end)-Number(start)||blob.size/(44100*4)));
+ let timeline=decoded.timeline||model.empty();
+ const length=Number(duration);
+ if(!Number.isFinite(length)||length<=.001||length>1200)throw Error("Edited take requires its exact decoded duration.");
  // Edited audio is inserted as an independent, non-destructive clip.
  timeline=model.add(timeline,{id:"clip-"+id,source:id,at:Math.max(0,Number(start)||0),in:0,out:length,gain:1,mute:false});
  const text=await root.DittyProjectCodec.encode({...decoded,edits,timeline});
