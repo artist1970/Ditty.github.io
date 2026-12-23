@@ -1,0 +1,21 @@
+/* DT-THEME03 shared accessible theme switch. All studio pages already load both
+   dark theme and light theme. Toggle disables ONLY the light stylesheet. */
+body[data-ditty-theme="refrain"] .ditty-appearance-toggle{
+ display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;
+ min-height:44px;min-width:126px;padding:9px 14px;margin:8px 12px;
+ border:1px solid #a2cbf5!important;border-radius:7px!important;
+ background:#103260!important;color:#FFFEFA!important;
+ font:400 16px/1.4 Nunito,system-ui,sans-serif!important;
+ white-space:nowrap;cursor:pointer;
+}
+html[data-music-appearance="light"] body[data-ditty-theme="refrain"] .ditty-appearance-toggle{
+ background:#252B2B!important;color:#FFFEFA!important;border-color:#B48B45!important;
+}
+body[data-ditty-theme="refrain"] .ditty-appearance-toggle:hover{filter:brightness(1.14)}
+body[data-ditty-theme="refrain"] .ditty-appearance-toggle:focus-visible{
+ outline:3px solid #A9DCFF!important;outline-offset:3px;
+}
+html[data-music-appearance="light"] body[data-ditty-theme="refrain"] .ditty-appearance-toggle:focus-visible{
+ outline-color:#886523!important;
+}
+@media(max-width:650px){body[data-ditty-theme="refrain"] .ditty-appearance-toggle{margin:6px;min-width:108px}}
