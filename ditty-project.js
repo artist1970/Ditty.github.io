@@ -1,7 +1,7 @@
 /* DITTY-DEV01: portable project codec, local only. No network, cloud or secret storage. */
 (function(root){
 "use strict";
-const SCHEMA="ditty-project-v1", MAX_TRACK_BYTES=64*1024*1024, MAX_TOTAL_BYTES=96*1024*1024;
+const SCHEMA="ditty-project-v1", MAX_TRACK_BYTES=128*1024*1024, MAX_TOTAL_BYTES=192*1024*1024;
 const kinds=["voice","music"];
 const structureModel=root.DittySongStructureModel||(typeof require==="function"?require("./song-structure-model.js"):null);
 const MAX_STRUCTURE_CHARS=125000;
@@ -46,8 +46,8 @@ async function encode({title="",voiceLocked=true,tracks={},structure=null,compos
   let asset=null;
   if(file){
    check(typeof file.arrayBuffer==="function"&&typeof file.name==="string","Invalid source file.");
-   check(file.size>0&&file.size<=MAX_TRACK_BYTES,"A source track exceeds the 64 MiB project limit.");
-   total+=file.size;check(total<=MAX_TOTAL_BYTES,"Tracks exceed the 96 MiB portable project limit.");
+   check(file.size>0&&file.size<=MAX_TRACK_BYTES,"A source track exceeds the 128 MiB project limit.");
+   total+=file.size;check(total<=MAX_TOTAL_BYTES,"Tracks exceed the 192 MiB portable project limit.");
    const bytes=new Uint8Array(await file.arrayBuffer());
    check(bytes.length===file.size,"Source changed while saving.");
    asset={name:file.name.slice(0,180),type:(file.type||"application/octet-stream").slice(0,100),length:bytes.length,sha256:await digest(bytes),base64:bytesToBase64(bytes)};
