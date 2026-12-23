@@ -1,0 +1,351 @@
+/* DT-STYLE01 — Ditty / The Refrain common visual language.
+ * Strictly presentation-only. The existing page controllers, audio processing,
+ * originals, .ditty storage, timing, iframe behavior and navigation remain untouched.
+ * Load LAST on each Ditty HTML route; the palette is page-scoped. */
+html:root{color-scheme:dark}
+body[data-ditty-theme="refrain"]{
+  --bg:#041027;
+  --panel:#0c2246;
+  --panel2:#092044;
+  --line:#497eaf;
+  --gold:#96d5ff;
+  --gold2:#c5e9ff;
+  --cream:#f6f8ff;
+  --muted:#d7e6f8;
+  --green:#a5e4c3;
+  --charcoal:#0a2349;
+  --paper:#0a2145;
+  --ink:#f6f8ff;
+  --radius:7px;
+  --as-bg:#0c2246;
+  --as-line:#4d83bc;
+  --as-text:#f6f8ff;
+  --as-gold:#c0e8ff;
+  color-scheme:dark;
+  background-color:#041027;
+  background-image:
+    radial-gradient(ellipse at 78% 8%,rgba(32,108,218,.22),transparent 34%),
+    radial-gradient(ellipse at 12% 78%,rgba(21,69,145,.17),transparent 38%),
+    radial-gradient(circle at 25% 29%,rgba(175,221,255,.53) 0 1px,transparent 1.5px),
+    radial-gradient(circle at 71% 64%,rgba(175,221,255,.43) 0 1px,transparent 1.5px),
+    linear-gradient(135deg,#030d23,#071b3a 65%,#031027);
+  background-size:auto,auto,307px 331px,401px 419px,auto;
+  color:#f6f8ff;
+  font:400 18px/1.65 "Nunito","Brandon Grotesque",system-ui,sans-serif;
+}
+body[data-ditty-theme="refrain"] :is(h1,h2,h3,h4){
+  color:#f6f8ff;
+  font-family:"Cinzel",Georgia,serif;
+  font-weight:400;
+  line-height:1.3;
+}
+body[data-ditty-theme="refrain"] :is(.eyebrow,.nav-label,.navlabel,.label,.active-song-eyebrow){
+  color:#aedfff!important;
+  font-weight:400!important;
+}
+body[data-ditty-theme="refrain"] :is(.sub,.muted,.tiny,.note,.explain,.intro,.help,.sidebar-foot,.active-song-note,.active-song-status){
+  color:#d7e6f8;
+  line-height:1.65;
+}
+body[data-ditty-theme="refrain"] :is(a,.brand,.brand a){color:#c5e9ff}
+body[data-ditty-theme="refrain"] :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{
+  outline:3px solid #acdfff!important;
+  outline-offset:3px!important;
+}
+body[data-ditty-theme="refrain"] :is(.top,header:not(.site-header),.site-header){
+  background:#061735;
+  color:#f6f8ff;
+  border-color:#497eaf;
+  box-shadow:0 3px 18px rgba(0,0,0,.22);
+}
+body[data-ditty-theme="refrain"] :is(.top,header,.site-header) :is(a,small,strong,.status,.local-status){
+  color:#f6f8ff;
+}
+body[data-ditty-theme="refrain"] :is(.top,header,.site-header) .mark{
+  color:#a6ddff;
+  border-color:#65adeb;
+  background:#0d2a54;
+}
+body[data-ditty-theme="refrain"] :is(.sidebar,aside){
+  background:#061735;
+  color:#f6f8ff;
+  border-color:#497eaf;
+}
+body[data-ditty-theme="refrain"] :is(.sidebar,aside) :is(.nav,a){
+  color:#e9f4ff;
+  border-radius:7px;
+}
+body[data-ditty-theme="refrain"] :is(.sidebar,aside) :is(.nav,a).active,
+body[data-ditty-theme="refrain"] :is(.sidebar,aside) :is(.nav,a):hover{
+  background:#143b71;
+  color:#fff;
+  border-color:#6fbbef;
+}
+body[data-ditty-theme="refrain"] :is(.sidebar,aside) :is(.nav-label,.navlabel){
+  color:#b9e3ff!important;
+  margin-top:8px;
+}
+body[data-ditty-theme="refrain"] :is(.sidebar,aside) .nav span{color:#bde8ff}
+body[data-ditty-theme="refrain"] :is(main){
+  min-width:0;
+}
+body[data-ditty-theme="refrain"] :is(.panel,.card,.instrument,.instrument-grid a,.active-song-desk,.active-song-track,.track,.track-info,.clip-area,.libitem,.workspace-note,.timeline-panel,.playback-map-track){
+  background-color:#0c2246;
+  color:#f6f8ff;
+  border-color:#477eaf;
+  border-radius:7px;
+}
+body[data-ditty-theme="refrain"] :is(.panel,.card,.instrument,.instrument-grid a,.workspace-note){
+  background-image:linear-gradient(135deg,#0e2b55,#081b3b);
+  box-shadow:inset 0 1px 0 rgba(192,229,255,.10);
+}
+body[data-ditty-theme="refrain"] :is(.panel,.card,.instrument,.instrument-grid a) :is(h2,h3,h4,b,strong){
+  color:#f6f8ff;
+}
+body[data-ditty-theme="refrain"] :is(.panel,.card,.instrument,.instrument-grid a) :is(p,small,.note){
+  color:#d7e6f8;
+}
+body[data-ditty-theme="refrain"] :is(button,.button,.top-action,.play-button,.action,.primary-link,.file-action,.tool,.active-song-button){
+  background:#103260;
+  border:1px solid #65aef0;
+  color:#f6f8ff;
+  border-radius:7px;
+  font:400 16px/1.35 "Nunito",system-ui,sans-serif;
+  min-height:44px;
+  padding:10px 14px;
+  box-shadow:none;
+}
+body[data-ditty-theme="refrain"] :is(button,.button,.top-action,.play-button,.action,.primary-link,.file-action,.tool,.active-song-button):hover:not(:disabled){
+  background:#1b4b85;
+  color:#fff;
+  border-color:#b9e3ff;
+  filter:none;
+}
+body[data-ditty-theme="refrain"] :is(button,.button,.top-action,.play-button,.action,.primary-link).primary{
+  background:linear-gradient(180deg,#215ca5,#123c7c);
+  color:#fff;
+  border-color:#8dcfff;
+}
+body[data-ditty-theme="refrain"] button:disabled{opacity:.55;cursor:not-allowed}
+body[data-ditty-theme="refrain"] :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea){
+  background:#081c3d;
+  color:#f6f8ff;
+  border:1px solid #69ace6;
+  border-radius:7px;
+  min-height:44px;
+  padding:10px 12px;
+  font:400 16px/1.45 "Nunito",system-ui,sans-serif;
+  max-width:100%;
+}
+body[data-ditty-theme="refrain"] :is(input,textarea)::placeholder{color:#ccdded;opacity:1}
+body[data-ditty-theme="refrain"] :is(input[type="file"]){color:#f6f8ff;font-size:16px}
+body[data-ditty-theme="refrain"] :is(input[type="checkbox"],input[type="radio"],input[type="range"]){accent-color:#82c7ff}
+body[data-ditty-theme="refrain"] :is(label,.field,label output){color:#f6f8ff}
+body[data-ditty-theme="refrain"] :is(.active-song-desk){
+  --as-bg:#0b2349;--as-line:#4c8ac3;--as-text:#f6f8ff;--as-gold:#c3eaff;
+  margin-block:20px 32px;
+  padding:clamp(22px,2.5vw,32px);
+  font:400 16px/1.65 "Nunito",system-ui,sans-serif;
+}
+body[data-ditty-theme="refrain"] .active-song-head{gap:20px}
+body[data-ditty-theme="refrain"] .active-song-desk :is(.active-song-actions,.active-song-transport,.active-song-fields){gap:14px}
+body[data-ditty-theme="refrain"] .active-song-desk button{
+  background:#103260;color:#f6f8ff;border:1px solid #65aef0;
+  border-radius:7px;min-height:44px;font-weight:400;
+}
+body[data-ditty-theme="refrain"] .active-song-desk button:hover:not(:disabled){
+  background:#1b4b85;color:#fff;
+}
+body[data-ditty-theme="refrain"] .active-song-desk :is(.active-song-fields input,.active-song-fields select,.active-song-role select){
+  background:#081c3d;color:#f6f8ff;border-color:#69ace6;
+}
+body[data-ditty-theme="refrain"] :is(.active-song-timeline h3,.active-song-eyebrow,.active-song-head h2){color:#c5e9ff}
+body[data-ditty-theme="refrain"] #as-timeline-clips{
+  background:repeating-linear-gradient(90deg,#13315b 0 1px,#081b38 1px 8%);
+  border-color:#508dc5;
+}
+body[data-ditty-theme="refrain"] .active-song-positioned{
+  background:#194c86!important;
+  color:#f6f8ff!important;
+  border:1px solid #83c8ff!important;
+}
+body[data-ditty-theme="refrain"] .active-song-track canvas{
+  background:#061631;border-color:#508dc5;
+}
+body[data-ditty-theme="refrain"] :is(.clip,.clip.music,.clip.guide){
+  color:#f6f8ff;
+  background:linear-gradient(120deg,#215c9c,#123565);
+  border:1px solid #76bcf2;
+}
+body[data-ditty-theme="refrain"] :is(.clip span,.clip small){color:#edf7ff}
+body[data-ditty-theme="refrain"] :is(.step.on){background:#448ed2;box-shadow:inset 0 0 0 2px #c9edff}
+body[data-ditty-theme="refrain"] :is(.key-label,.step-head,.note-key){background:#102b50;color:#f6f8ff;border-color:#477eaf}
+body[data-ditty-theme="refrain"] .step{background:#071a36;border-color:#2b588c}
+body[data-ditty-theme="refrain"] .step:hover{background:#275f9c}
+body[data-ditty-theme="refrain"] :is(.libitem.selected,.active-song-track.selected){background:#143b71;border-color:#94d8ff}
+body[data-ditty-theme="refrain"] :is(.quickstart .intro,.sidebar-foot){border-color:#4d8abf;color:#e2f2ff}
+body[data-ditty-theme="refrain"] .quickstart .intro{background:#0c2b57}
+body[data-ditty-theme="refrain"] :is(.section,.readiness-section){border-color:#477eaf}
+body[data-ditty-theme="refrain"] :is(.hero){
+  background:linear-gradient(120deg,#051532,#0d3062 65%,#061736);
+  color:#f6f8ff;
+  border-bottom:1px solid #4d8abf;
+}
+body[data-ditty-theme="refrain"] .hero :is(h1,p){color:#f6f8ff}
+body[data-ditty-theme="refrain"] :is(footer){background:#04112a;color:#d7e6f8;border-color:#477eaf}
+body[data-ditty-theme="refrain"] footer a{color:#c5e9ff}
+body[data-ditty-theme="refrain"] :is(.label,.pill,.sections span){
+  background:#102b55;color:#dff1ff;border-color:#528fc8;
+}
+/* Universal breathing-room improvements; 3-column editor/sidebar behavior preserved. */
+body[data-ditty-theme="refrain"] .app main,
+body[data-ditty-theme="refrain"] .layout main{
+  padding:clamp(24px,2.8vw,44px);
+}
+body[data-ditty-theme="refrain"] :is(.page-head,.head){
+  gap:24px;
+  margin-bottom:clamp(24px,3vw,36px);
+  align-items:flex-start;
+}
+body[data-ditty-theme="refrain"] :is(.panel){padding:clamp(24px,2.5vw,34px);margin-bottom:24px}
+body[data-ditty-theme="refrain"] :is(.panel-title,.transport,.head-tools,.toolbar,.actions,.row){
+  gap:clamp(10px,1.2vw,16px);
+}
+body[data-ditty-theme="refrain"] .dashboard-grid{gap:24px}
+body[data-ditty-theme="refrain"] :is(.grid,.cards,.controlgrid,.instrument-grid){gap:clamp(14px,1.6vw,22px)}
+body[data-ditty-theme="refrain"] :is(.track-list,.song-sections){gap:14px}
+body[data-ditty-theme="refrain"] :is(.panel h2,.panel h3,.panel-title){margin-bottom:14px}
+body[data-ditty-theme="refrain"] :is(.field,label){line-height:1.55}
+/* Keep sample lab's existing embedded mode free of duplicate header/sidebar. */
+html.embedded body[data-ditty-theme="refrain"] .layout main{padding:8px 10px 22px}
+@media(max-width:900px){
+ body[data-ditty-theme="refrain"] .app main,
+ body[data-ditty-theme="refrain"] .layout main{padding:24px 18px}
+ body[data-ditty-theme="refrain"] :is(.sidebar,aside){gap:8px}
+}
+@media(max-width:600px){
+ body[data-ditty-theme="refrain"] .app main,
+ body[data-ditty-theme="refrain"] .layout main{padding:18px 12px}
+ body[data-ditty-theme="refrain"] :is(.panel){padding:18px 14px}
+ body[data-ditty-theme="refrain"] .active-song-desk{padding:18px 14px}
+ body[data-ditty-theme="refrain"] :is(.page-head,.head){gap:12px}
+ body[data-ditty-theme="refrain"] :is(.site-header,.top,header:not(.site-header)){gap:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ html:root{scroll-behavior:auto}
+ body[data-ditty-theme="refrain"] *{scroll-behavior:auto}
+}
+
+/* Sovereign Composer: explicit visual zones and less crowded navigation.
+   Keep the DOM, canvas, audio transport and all existing event handlers intact. */
+body[data-ditty-theme="refrain"]:has(#page-studio) .app{
+  grid-template-columns:250px minmax(0,1fr);
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .app > aside{
+  padding:22px 16px;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .app > aside .nav{
+  display:block;
+  padding:13px 14px;
+  margin:5px 0;
+  min-height:46px;
+  line-height:1.4;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) header{
+  min-height:76px;
+  height:auto;
+  gap:16px;
+  padding:14px clamp(18px,2.4vw,34px);
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) header .ditty-suite-links{
+  gap:12px 18px;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) header .ditty-suite-links a{
+  color:#e4f2ff;
+  padding:8px 2px;
+  font-size:16px;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .page-head h1{
+  font:400 clamp(34px,3vw,48px)/1.25 "Cinzel",Georgia,serif;
+  margin:8px 0 12px;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .page-head .sub{
+  font:400 18px/1.65 "Nunito",system-ui,sans-serif;
+  max-width:72ch;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) :is(.page > .panel,.page > .grid,.page > .page-head){
+  margin-bottom:clamp(24px,3vw,38px);
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .page .panel{
+  border:1px solid #558fc7;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .page .panel-title{
+  padding-bottom:12px;
+  border-bottom:1px solid rgba(128,192,245,.28);
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .page .panel-title :is(h2,h3){
+  margin:0;
+  font:400 clamp(20px,2vw,26px)/1.35 "Cinzel",Georgia,serif;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .page .transport{
+  padding-block:8px;
+  gap:12px;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .page .field{
+  gap:8px;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .page .field label{
+  color:#d6eaff;
+  font:400 16px/1.4 "Nunito",system-ui,sans-serif;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .page .track-list{gap:12px}
+body[data-ditty-theme="refrain"]:has(#page-studio) .page .track-info{
+  padding:14px;
+  background:#0b274f;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .page .clip-area{
+  background-color:#061a36;
+  border-color:#457cac;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .page .track-controls{
+  gap:7px;
+  flex-wrap:wrap;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .page .track-controls button{
+  min-height:38px;
+  padding:6px 10px;
+}
+body[data-ditty-theme="refrain"]:has(#page-studio) .step.on{
+  background:#448ed2;
+  box-shadow:inset 0 0 0 2px #c9edff;
+}
+@media(max-width:900px){
+ body[data-ditty-theme="refrain"]:has(#page-studio) .app{
+   grid-template-columns:1fr;
+ }
+ body[data-ditty-theme="refrain"]:has(#page-studio) .app > aside{
+   display:flex;
+   overflow-x:auto;
+   border-right:0;
+   border-bottom:1px solid #497eaf;
+   padding:10px;
+   gap:7px;
+ }
+ body[data-ditty-theme="refrain"]:has(#page-studio) .app > aside .nav{
+   white-space:nowrap;
+   width:auto;
+   margin:0;
+   padding:10px 12px;
+ }
+}
+@media(max-width:600px){
+ body[data-ditty-theme="refrain"]:has(#page-studio) .page-head h1{
+   font-size:34px;
+ }
+ body[data-ditty-theme="refrain"]:has(#page-studio) header{
+   padding:12px;
+ }
+ body[data-ditty-theme="refrain"]:has(#page-studio) .page .panel-title{
+   align-items:flex-start;
+ }
+}

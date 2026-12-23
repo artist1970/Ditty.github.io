@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#171817">
+<meta name="theme-color" content="#041027">
 <title>Ditty — Samples & Sound Design Lab</title>
 <style>
 :root{--bg:#171817;--panel:#20221f;--panel2:#282a26;--line:#3b3d35;--gold:#c7a66a;--gold2:#e0c58e;--cream:#eee9dc;--muted:#aaa99e;--green:#9bb88e;--red:#d47e70;--radius:7px}
@@ -30,8 +30,9 @@ html.embedded .wavebox canvas{height:190px}
 .lab-embedded-tools{display:none}html.embedded .lab-embedded-tools{display:flex}
 </style>
 <script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("embedded");</script>
-<link rel="stylesheet" href="active-song.css"></head>
-<body>
+<link rel="stylesheet" href="active-song.css"><link rel="stylesheet" href="refrain-ditty-theme.css">
+</head>
+<body data-ditty-theme="refrain">
 <header>
  <a class="brand" href="index.html"><span class="mark">♪</span><span><strong>DITTY</strong><small>SOVEREIGN MUSIC STUDIO</small></span></a>
  <nav class="links" aria-label="Studio"><a href="index.html">Dashboard</a><a href="sovereign-composer.html">Composition</a><a href="multitrack.html">Multitrack</a><a href="song-structure.html">Song structure</a></nav>
