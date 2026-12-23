@@ -31,7 +31,6 @@
    button.id="ditty-appearance-toggle";
    button.type="button";
    button.className="ditty-appearance-toggle";
-   button.setAttribute("aria-controls","main");
    button.addEventListener("click",()=>apply(mode==="light"?"dark":"light",true));
    host.appendChild(button);
    apply(mode,false);
