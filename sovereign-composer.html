@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#171817">
+<meta name="theme-color" content="#041027">
 <title>Ditty — Sovereign Music Studio</title>
 <style>
 :root{--bg:#171817;--panel:#20221f;--panel2:#282a26;--line:#3b3d35;--gold:#c7a66a;--gold2:#e0c58e;--cream:#eee9dc;--muted:#aaa99e;--green:#9bb88e;--red:#d47e70;--radius:9px}
@@ -44,8 +44,9 @@ header{height:auto;min-height:64px;flex-wrap:wrap;padding-top:12px;padding-botto
 @media(max-width:1150px){.ditty-suite-links{order:3;width:100%;justify-content:center}}
 @media(max-width:600px){.header-actions{flex-wrap:wrap}.brand small{font-size:16px}.app{min-height:auto}}
 </style>
-<link rel="stylesheet" href="active-song.css"></head>
-<body>
+<link rel="stylesheet" href="active-song.css"><link rel="stylesheet" href="refrain-ditty-theme.css">
+</head>
+<body data-ditty-theme="refrain">
 <header>
  <div class="brand"><div class="mark">♪</div><div><strong>DITTY</strong><small>SOVEREIGN MUSIC STUDIO</small></div></div>
  <nav class="ditty-suite-links" aria-label="Ditty studio tools"><a href="index.html">Dashboard</a><a href="original-studio.html">Voice recorder</a><a href="multitrack.html">Audio project</a><a href="song-structure.html">Song structure</a><a href="creative-circle.html">Creative Circle</a></nav><div class="header-actions"><span class="status" id="saveStatus">● LOCAL STUDIO</span><button class="hide-mobile" id="newProject">＋ New</button><button id="saveProject" class="primary">Save project</button></div>
