@@ -14,9 +14,9 @@ test("ordinary music recordings are accepted, portable project files are not mis
 test("larger source files visible in user music library remain below limit",()=>{
  const sample=file("refrain-edited-mix (4).wav",Math.round(39.4*1024*1024));
  assert.ok(imp.inspect(sample,codec.MAX_TRACK_BYTES));
- assert.equal(codec.MAX_TRACK_BYTES,64*1024*1024);
- assert.equal(codec.MAX_TOTAL_BYTES,96*1024*1024);
- assert.throws(()=>imp.inspect(file("too-large.wav",65*1024*1024),codec.MAX_TRACK_BYTES),/64 MiB/);
+ assert.equal(codec.MAX_TRACK_BYTES,128*1024*1024);
+ assert.equal(codec.MAX_TOTAL_BYTES,192*1024*1024);
+ assert.throws(()=>imp.inspect(file("too-large.wav",129*1024*1024),codec.MAX_TRACK_BYTES),/128 MiB/);
 });
 test("existing vocal, arrangement and composer remain untouched when adding an instrumental",()=>{
  const voice=file("original-vocal.wav"),backing=file("new-music.m4a"),composition={schema:"ditty-composition-v1"},structure={schema:"ditty-song-structure-v1"};
