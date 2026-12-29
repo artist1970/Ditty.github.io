@@ -76,15 +76,74 @@ $("song-open").addEventListener("change",async event=>{const file=event.target.f
 $("song-reset").addEventListener("click",()=>{if(dirty&&!confirm("Discard unsaved structure edits?"))return;plan=model.fresh();$("song-name").value=plan.title;$("song-tempo").value=plan.tempo;$("song-meter").value=plan.timeSignature;render();dirty=false;status("New structure started. No files were changed.")});
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 render();
-void (async()=>{
+/* DITTY-STRUCTURE01 — deliberate, source-preserving link to Current Song.
+   A recording does not identify verses or beats, so only metadata and an
+   explicitly published manual plan are connected. Unsaved edits are protected. */
+let observedSongRevision=null, bridgeRequest=0;
+function bridgeTime(seconds){
+ const n=Math.max(0,Number(seconds)||0);
+ return Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0");
+}
+async function refreshSongConnection({initial=false}={}){
+ const request=++bridgeRequest;
+ const label=$("song-active-bridge-status"),detail=$("song-active-bridge-detail"),attach=$("song-attach-current");
  try{
   const active=await window.DittyActiveSong.loadProject();
-  if(!active)return;
+  if(request!==bridgeRequest)return;
+  if(!active){
+   observedSongRevision=null;attach.disabled=true;
+   label.textContent="No Current Song is loaded in this browser.";
+   detail.textContent="Import an audio recording in Current Song above. You can keep editing a separate arrangement until then.";
+   return;
+  }
   const song=await window.DittyProjectCodec.decode(active.text);
-  if(!song.structure)return;
-  if(dirty)return;
-  plan=model.clean(song.structure);
-  $("song-name").value=plan.title;$("song-tempo").value=plan.tempo;$("song-meter").value=plan.timeSignature;
-  render();dirty=false;status("Current song structure automatically restored from browser storage.");
- }catch(e){status("Current song structure could not be loaded: "+e.message)}
-})();
+  if(request!==bridgeRequest)return;
+  const changed=observedSongRevision!==null&&observedSongRevision!==active.revision;
+  observedSongRevision=active.revision;
+  const duration=Number(song.timeline?.clips?.reduce((end,clip)=>Math.max(end,clip.at+clip.out-clip.in),0))||0;
+  const sourceNames=[song.tracks?.voice?.file?.name,song.tracks?.music?.file?.name].filter(Boolean);
+  const displayName=String(active.title||song.title||"Untitled Song").slice(0,140);
+  const hasStructure=!!song.structure;
+  attach.disabled=false;
+  label.textContent="Current Song: "+displayName+(sourceNames.length?" · "+sourceNames.join(" + "):"")+" · "+(duration?bridgeTime(duration)+" playing timeline":"no playable audio timeline");
+  detail.textContent=(hasStructure?"An arrangement is stored in this song. ":"No arrangement has been attached to this recording yet. ")+
+   "The current plan estimates "+bridgeTime(model.estimateSeconds(plan))+"; the "+
+   (duration?"audio timeline lasts "+bridgeTime(duration):"audio duration is unavailable")+
+   ". Section boundaries remain estimates until you manually align them.";
+  if(hasStructure&&!dirty&&(initial||changed)){
+   plan=model.clean(song.structure);
+   $("song-name").value=plan.title;$("song-tempo").value=plan.tempo;$("song-meter").value=plan.timeSignature;
+   render();dirty=false;
+   status("Stored arrangement loaded from your Current Song. Edit and attach again to save changes.");
+  }else if(changed&&dirty){
+   status("Current Song changed while your arrangement has unsaved edits. Save or export the plan before replacing it.");
+  }else if(changed&&!hasStructure){
+   status("A new recording is available. Choose Attach this arrangement when it matches the song; no sections are detected automatically.");
+  }
+ }catch(e){
+  if(request!==bridgeRequest)return;
+  attach.disabled=true;label.textContent="Could not read Current Song.";
+  detail.textContent="The existing arrangement has not been changed: "+e.message;
+ }
+}
+$("song-refresh-current").addEventListener("click",()=>void refreshSongConnection());
+$("song-attach-current").addEventListener("click",async()=>{
+ const button=$("song-attach-current");
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  syncHeader();
+  const safe=model.clean(plan),current=await window.DittyActiveSong.loadProject();
+  if(!current)throw Error("No Current Song loaded.");
+  const decoded=await window.DittyProjectCodec.decode(current.text);
+  if(decoded.structure&&!confirm("Replace the arrangement currently attached to this song with the plan shown below? Original audio will be preserved."))return;
+  await window.DittyActiveSong.publishStructure(safe);
+  dirty=false;status("Arrangement attached to Current Song. Original recording unchanged.");
+  await refreshSongConnection();
+ }catch(e){status("Could not attach arrangement: "+e.message)}
+ finally{button.disabled=false}
+});
+window.DittyActiveSong?.onChange?.(()=>void refreshSongConnection());
+window.addEventListener("pageshow",()=>void refreshSongConnection());
+render();
+void refreshSongConnection({initial:true});
