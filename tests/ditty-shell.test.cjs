@@ -28,7 +28,7 @@ assert.ok(shell.includes("legacySelectors"),"Retire only Ditty's known headers")
 assert.ok(!shell.includes("innerHTML")&&!shell.includes("document.createElement"),"No duplicate chrome created");
 assert.ok(panel.includes('main.querySelector(":scope > .hero, :scope > .page-head")'),"Song desk looks for hero");
 assert.ok(panel.includes('hero.insertAdjacentElement("afterend",panel)'),"Song desk follows hero");
-assert.ok(!panel.includes("main.insertBefore(panel,main.firstChild);\n"),"No unconditional top insertion");
+assert.ok(panel.indexOf('hero.insertAdjacentElement("afterend",panel)') < panel.indexOf("else main.insertBefore(panel,main.firstChild)"),"Fallback only when hero is missing");
 assert.ok(css.includes("#vnvHeaderAutoPopulate"),"Canon header contrast");
 assert.ok(css.includes("66px"),"66px hero hierarchy");
 assert.doesNotThrow(()=>new Function(shell),"Shell syntax");
