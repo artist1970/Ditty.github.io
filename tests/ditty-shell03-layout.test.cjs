@@ -1,0 +1,23 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
+const song=read("song-structure.html"),home=read("index.html");
+const toggle=read("ditty-appearance-toggle.js"),desk=read("active-song-panel.js"),css=read("ditty-vnv-shell.css");
+assert.ok(song.includes('<p class="ditty-hero-brand">DITTY</p>'),"Brand heading present");
+assert.ok(song.includes('<p class="ditty-hero-kicker">ARRANGEMENT PLANNING</p>'),"Planning line appears beneath brand");
+assert.ok(!song.includes("DITTY-DEV02"),"Technical code removed from public hero");
+assert.ok(song.indexOf('ditty-hero-brand')<song.indexOf('ditty-hero-kicker')&&song.indexOf('ditty-hero-kicker')<song.indexOf('<h1>SONG STRUCTURE</h1>'),"Correct title hierarchy");
+assert.ok(toggle.includes('#vnvHeaderAutoPopulate .vnv-header-actions'),"Toggle prefers canonical page action row");
+assert.ok(toggle.includes("header.top,header.site-header,body > header"),"Fallback for unchanged Ditty pages");
+assert.ok(toggle.includes('document.getElementById("ditty-appearance-toggle")'),"Idempotent single toggle");
+assert.ok(desk.includes('class="active-song-actions active-song-topbar"'),"Current Song actions are one toolbar");
+assert.ok(desk.includes('role="toolbar" aria-label="Current song project actions"'),"Accessible toolbar identity");
+for(const id of ["as-audio","as-import","as-audio-role","as-download","as-clear","as-song-play","as-song-stop","as-clip-apply","as-mix-export"])
+ assert.ok(desk.includes('id="'+id+'"'),"Preserved current song control "+id);
+assert.ok(css.includes('body[data-ditty-page="structure"] #ditty-current-song .active-song-topbar'),"Scoped compact controls");
+assert.ok(css.includes('label.active-song-button,label.file-action'),"Dark button labels restored to cream");
+assert.ok(css.includes('#ditty-current-song input[hidden]'),"Native file inputs remain hidden");
+assert.ok(css.includes('html[data-music-appearance="light"]'),"Light-only contrast scope");
+assert.ok(!home.includes('ditty-hero-kicker'),"Ditty homepage hero unaffected");
+for(const [file,text] of [["toggle",toggle],["current song",desk]])assert.doesNotThrow(()=>new vm.Script(text),file+" JS valid");
+console.log("PASS DITTY-SHELL03: hierarchy, toolbar, theme toggle, contrast and preserved controls");
