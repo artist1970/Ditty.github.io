@@ -1,3 +1,21 @@
+## DITTY-REVIEW01 · Finished Song Review (incremental, local-first)
+
+A new `release-review.html` workspace accepts a finished browser-decodable audio recording and locally computes simple RMS-energy window rankings. It helps the artist audition promising 12-second excerpts, choose their own in/out times, and download a JSON review sheet with song title, clip boundaries, lyric/punchline note and short-video caption. **The audio is never uploaded, edited or included in the notes file.** High-energy segments are not verified hooks, lyric recognition, engagement forecasts or evidence of virality. The artist remains the editor.
+
+This small feature is intentionally separate from the canonical `timeline-audio.js` and existing source-protection system; it does not change multitrack playback, portable .ditty projects, or Original Studio.
+
+**Limits:** Files up to 128 MiB; decoded analysis up to 15 minutes (browser RAM can still be limiting). No video import/export, speech-to-text, actual AI listening, social analytics API, accounts or one-click publishing. Run `node tests/release-review.test.cjs`, then validate with real WAV/MP3 audio in supported browsers before release.
+
+### Recommended next increments
+
+1. REVIEW02: wave display, artist bookmarks, passage A/B comparison, separate (non-destructive) WAV clip export and safe local .ditty review-file import.
+2. REVIEW03: opt-in local or self-hosted transcription and manual lyrics alignment; never advertise subjective lyric or hook knowledge from energy measurements.
+3. VIDEO01: video import and synchronized timeline playback, waveform-based cut markers, bounded render and separate MP4/WebM export with device capability checks.
+4. RELEASE01: artwork, credits, licensing, captions, thumbnails, metadata and accessible export bundle.
+5. PUBLISH01: authenticated handoff to My Music, rights confirmation, approval gates, moderation, and provenance-safe analytics; no GitHub Pages secrets or fake publishing buttons.
+
+---
+
 # Ditty
 
 **Your voice. Your music. Your creative freedom.**

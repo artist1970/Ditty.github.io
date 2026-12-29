@@ -1,0 +1,14 @@
+/* Release Review: scoped, no canonical theme overrides. */
+.review-shell{max-width:1120px;margin:auto;padding:20px 22px 80px;font-size:18px}
+.review-shell .hero{margin:20px auto 32px}
+.review-shell .panel{margin:22px 0;padding:clamp(18px,3vw,30px);border-radius:7px}
+.review-shell input[type=file],.review-shell input[type=text],.review-shell input[type=number],.review-shell textarea{display:block;width:100%;max-width:100%;font:inherit;padding:10px;margin:8px 0 18px;border:1px solid #838c95;border-radius:7px;background:#FFFEFA;color:#252B2B}
+.review-shell label{display:block;font-size:18px;font-weight:700;margin-top:12px}
+.review-shell button{font:inherit;min-height:44px;border-radius:7px}
+.review-shell p,.review-shell .note{font-size:17px;line-height:1.55}
+.review-shell .review-candidates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;padding:14px 0}
+.review-shell .review-candidate{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #8999a6;border-radius:7px}
+.review-shell .review-candidate p{margin:0}
+.review-shell .review-meta{padding:12px 0}
+.review-shell .actions{display:flex;gap:12px;flex-wrap:wrap}
+@media(max-width:600px){.review-shell{padding:16px}.review-shell .panel{padding:16px}}
