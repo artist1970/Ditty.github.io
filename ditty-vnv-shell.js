@@ -4,15 +4,16 @@
  */
 (()=>{"use strict";
 const page=document.body?.dataset.dittyPage||"studio";
-const titles={studio:"Ditty — Sovereign Music Studio",structure:"Ditty — Song Structure"};
-const actions=page==="structure"?
+const titles={studio:"Ditty — Sovereign Music Studio",structure:"Ditty — Song Structure",arrange:"Ditty — Multitrack Arrange"};
+const actions=page==="arrange"?
+ [{label:"Studio",href:"index.html"},{label:"Song Structure",href:"song-structure.html"},{label:"Composer",href:"sovereign-composer.html"}]:page==="structure"?
  [{label:"Studio",href:"index.html"},{label:"Multitrack",href:"multitrack.html"},{label:"Creative Circle",href:"creative-circle.html"}]:
  [{label:"Record",href:"original-studio.html"},{label:"Multitrack",href:"multitrack.html"},{label:"Song Structure",href:"song-structure.html"}];
 /* This is configuration only; the toolbar engine is owned by Verve N Veda.
  * Without it the default learning-only route guard excludes music pages. */
 window.KhaemenesClassToolsConfigV1=Object.freeze({
  id:"ditty-music-studio",
- match:()=>["/ditty.github.io/","/ditty.github.io/index.html","/ditty.github.io/song-structure.html"].includes(location.pathname.toLowerCase()),
+ match:()=>["/ditty.github.io/","/ditty.github.io/index.html","/ditty.github.io/song-structure.html","/ditty.github.io/multitrack.html"].includes(location.pathname.toLowerCase()),
  toggleLabel:"Tools",
  ariaLabel:"Ditty creative tools",
  tools:[
