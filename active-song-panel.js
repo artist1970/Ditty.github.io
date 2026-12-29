@@ -10,7 +10,7 @@ panel.innerHTML=`<div class="active-song-head"><div class="active-song-heading">
 <p class="active-song-note">The current song automatically follows you between Ditty pages in this browser. No cloud uploads. Original recordings stay intact. Select a region of a track, audition it, split it into derived clips, or send that passage to the Samples &amp; Sound editor.</p>
 <div class="active-song-transport" role="group" aria-label="Unified timeline transport"><button type="button" id="as-song-play">Play song</button><button type="button" id="as-song-pause">Pause</button><button type="button" id="as-song-stop">Stop</button><label>Song position <input type="range" id="as-song-seek" min="0" max="0" step="0.01" value="0" aria-label="Song playhead position"></label><output id="as-song-position">0:00 / 0:00</output></div><div class="active-song-tracks" id="as-tracks"><p class="active-song-note">Import a WAV, M4A, MP3 or other supported audio file here, or open an existing .ditty project.</p></div>
 <div class="active-song-tools" id="as-tools" hidden><div class="active-song-fields"><label>Selected track <select id="as-track"><option value="voice">Original voice</option><option value="music">Instrumental</option></select></label><label>Start (seconds) <input type="number" id="as-start" step="0.01" min="0" value="0"></label><label>End (seconds) <input type="number" id="as-end" step="0.01" min="0" value="0"></label><label>Split point (seconds) <input type="number" id="as-split" step="0.01" min="0" value="0"></label></div><div class="active-song-actions"><button id="as-preview" type="button">Play selection</button><button id="as-export" type="button">Export selected WAV</button><button id="as-split-btn" type="button">Split into two clips</button><button id="as-send" type="button">Edit selection in Samples</button></div></div>
-<section class="active-song-timeline" aria-label="Editable song clips"><h3>Positioned timeline clips</h3><p class="active-song-note">Every clip below controls song playback and exported mix. Original recordings remain untouched.</p><div id="as-timeline-clips"></div><div class="active-song-fields"><label>Clip <select id="as-clip"></select></label><label>Timeline start (s) <input id="as-clip-at" type="number" min="0" step=".01" value="0"></label><label>Source in (s) <input id="as-clip-in" type="number" min="0" step=".01" value="0"></label><label>Source out (s) <input id="as-clip-out" type="number" min="0" step=".01" value="0"></label><label>Clip level (%) <input id="as-clip-gain" type="number" min="0" max="150" step="1" value="100"></label><label class="active-song-check"><input id="as-clip-mute" type="checkbox"> Mute clip</label></div><div class="active-song-actions"><button type="button" id="as-clip-apply">Apply clip changes</button><button type="button" id="as-undo">Undo</button><button type="button" id="as-redo">Redo</button><button type="button" id="as-clip-delete">Remove from song</button><button type="button" id="as-mix-export">Export timeline mix WAV</button></div></section><div class="active-song-clips" id="as-clips"></div><p id="as-status" role="status" aria-live="polite" class="active-song-status">Ready for a local project.</p>`;
+<section class="active-song-timeline" aria-label="Editable song clips"><h3>Positioned timeline clips</h3><p class="active-song-note">Every clip below controls song playback and exported mix. Original recordings remain untouched.</p><div class="as-visual-controls" role="group" aria-label="Visual timeline settings"><label for="as-visual-zoom">Timeline zoom <input id="as-visual-zoom" type="range" min="4" max="32" step="2" value="10"></label><output id="as-visual-zoom-label">10 pixels per second</output><label for="as-visual-snap">Snap (seconds) <select id="as-visual-snap"><option value="0">Off</option><option value="0.1">0.1</option><option value="0.5" selected>0.5</option><option value="1">1</option></select></label></div><div id="as-visual-viewport" class="as-visual-viewport" role="region" aria-label="Scroll through visually editable song clips" tabindex="0"><div id="as-visual-board" class="as-visual-board"><p class="active-song-note">Import a recording to edit regions here.</p></div></div><p class="active-song-note">Drag a clip to move it; drag its left or right edge to trim. Snap uses seconds, not detected beats. Select a clip to use the precise numeric controls below. Your source recording remains unchanged.</p><details class="as-legacy-clips"><summary>Show compact clip list</summary><div id="as-timeline-clips"></div></details><div class="active-song-fields"><label>Clip <select id="as-clip"></select></label><label>Timeline start (s) <input id="as-clip-at" type="number" min="0" step=".01" value="0"></label><label>Source in (s) <input id="as-clip-in" type="number" min="0" step=".01" value="0"></label><label>Source out (s) <input id="as-clip-out" type="number" min="0" step=".01" value="0"></label><label>Clip level (%) <input id="as-clip-gain" type="number" min="0" max="150" step="1" value="100"></label><label class="active-song-check"><input id="as-clip-mute" type="checkbox"> Mute clip</label></div><div class="active-song-actions"><button type="button" id="as-clip-apply">Apply clip changes</button><button type="button" id="as-undo">Undo</button><button type="button" id="as-redo">Redo</button><button type="button" id="as-clip-delete">Remove from song</button><button type="button" id="as-mix-export">Export timeline mix WAV</button></div></section><div class="active-song-clips" id="as-clips"></div><p id="as-status" role="status" aria-live="polite" class="active-song-status">Ready for a local project.</p>`;
 /* The active song desk follows the page's identity hero, never precedes it.
    Preserve the single desk instance, its IDs and all audio/storage handlers. */
 const hero=main.querySelector(":scope > .hero, :scope > .page-head");
@@ -60,6 +60,65 @@ function select(kind,resetClip=true){
  if(resetClip){const first=timeline.clips.find(c=>c.source===kind);if(first)selectClip(first.id)}
  status("Selected "+kind+" track · "+elapsed(b.duration)+". Edit the clip placement or target a passage.");
 }
+/* CTRL01 visual timeline — the existing transport, codec and commitTimeline
+ * remain the only audio authority. Pointer edits are validated in the model. */
+function visualSettings(){
+ return {scale:Number($("as-visual-zoom").value),grid:Number($("as-visual-snap").value)};
+}
+function renderVisualTimeline(){
+ const board=$("as-visual-board"),viewport=$("as-visual-viewport");
+ if(!board||!viewport)return;
+ board.replaceChildren();
+ const {scale}=visualSettings(),duration=Math.max(15,model.duration(timeline)+5);
+ const width=Math.ceil(duration*scale);
+ board.style.width=width+"px";
+ $("as-visual-zoom-label").textContent=scale+" pixels per second";
+ if(!timeline.clips.length){board.textContent="No clips yet. Import a recording into Current Song.";return}
+ const ruler=document.createElement("div");ruler.className="as-visual-ruler";ruler.setAttribute("aria-hidden","true");
+ const tick=Math.max(1,Math.ceil(65/scale));
+ for(let sec=0;sec<=duration;sec+=tick){const mark=document.createElement("span");mark.style.left=(sec*scale)+"px";mark.textContent=elapsed(sec);ruler.append(mark)}
+ board.append(ruler);
+ for(const clip of timeline.clips){
+  const row=document.createElement("div");row.className="as-visual-row";
+  const label=document.createElement("span");label.className="as-visual-row-label";label.textContent=clip.source+" · "+clip.id;
+  row.append(label);
+  const region=document.createElement("div");region.className="as-visual-region"+(clip.id===activeClipId?" selected":"");
+  region.style.left=(clip.at*scale)+"px";region.style.width=Math.max(12,(clip.out-clip.in)*scale)+"px";
+  region.tabIndex=0;region.setAttribute("role","group");
+  region.setAttribute("aria-label",clip.source+" clip, "+elapsed(clip.at)+" to "+elapsed(clip.at+clip.out-clip.in)+". Drag to move or use numeric fields for exact editing.");
+  const left=document.createElement("span");left.className="as-visual-handle start";left.title="Trim clip beginning";
+  const body=document.createElement("span");body.className="as-visual-region-name";body.textContent=clip.source+" · "+elapsed(clip.at);
+  const right=document.createElement("span");right.className="as-visual-handle end";right.title="Trim clip ending";
+  region.append(left,body,right);
+  region.addEventListener("click",()=>{selectClip(clip.id)});
+  region.addEventListener("pointerdown",event=>{
+   if(event.button!==0||event.isPrimary===false)return;
+   const mode=event.target===left?"trim-start":event.target===right?"trim-end":"move";
+   event.preventDefault();selectClip(clip.id);
+   const startX=event.clientX;let changed=false;
+   region.setPointerCapture?.(event.pointerId);
+   const onMove=e=>{const delta=e.clientX-startX;if(Math.abs(delta)<2)return;changed=true;region.style.transform="translateX("+delta+"px)";region.classList.add("dragging")};
+   const onEnd=e=>{
+    region.removeEventListener("pointermove",onMove);region.removeEventListener("pointerup",onEnd);
+    region.removeEventListener("pointercancel",onCancel);
+    region.style.transform="";region.classList.remove("dragging");
+    if(!changed)return;
+    const {grid}=visualSettings();
+    const delta=(e.clientX-startX)/scale;
+    try{
+     const next=model.visualEdit(timeline,clip.id,mode,delta,grid);
+     model.segments(next,buffers);
+     void commitTimeline(next).catch(error=>status("Visual edit could not be saved: "+error.message));
+    }catch(error){status("Visual edit rejected: "+error.message)}
+   };
+   const onCancel=()=>{region.removeEventListener("pointermove",onMove);region.removeEventListener("pointerup",onEnd);region.removeEventListener("pointercancel",onCancel);region.style.transform="";region.classList.remove("dragging")};
+   region.addEventListener("pointermove",onMove);region.addEventListener("pointerup",onEnd);region.addEventListener("pointercancel",onCancel);
+  });
+  row.append(region);board.append(row);
+ }
+}
+$("as-visual-zoom").addEventListener("input",renderVisualTimeline);
+$("as-visual-snap").addEventListener("change",renderVisualTimeline);
 function renderTimeline(){
  const area=$("as-timeline-clips"),choice=$("as-clip");area.replaceChildren();choice.replaceChildren();
  const d=Math.max(.001,model.duration(timeline));
@@ -77,6 +136,7 @@ function renderTimeline(){
  if(activeClipId){selectClip(activeClipId);choice.value=activeClipId}
  $("as-clip-apply").disabled=!activeClipId;$("as-clip-delete").disabled=!activeClipId;
  $("as-mix-export").disabled=!timeline.clips.length;
+ renderVisualTimeline();
 }
 function range(){
  const b=buffers[activeKind];if(!b)throw Error("Select a track first.");
