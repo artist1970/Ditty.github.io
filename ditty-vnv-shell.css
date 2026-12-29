@@ -252,3 +252,41 @@ body[data-ditty-page="structure"] aside#vnvClassToolsToolbar #vnvClassToolsToggl
   padding:22px 16px;
  }
 }
+
+/* DITTY-STRUCTURE01: full-width, non-destructive arrangement connection. */
+body[data-ditty-page="structure"] #song-workspace .song-active-bridge{
+ width:100%;max-width:100%;margin:0 0 22px;
+ background:#FFFEFA!important;color:#252B2B!important;
+}
+body[data-ditty-page="structure"] .song-active-bridge-head{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:16px;flex-wrap:wrap;
+}
+body[data-ditty-page="structure"] .song-active-bridge-head > div:first-child{
+ flex:1 1 280px;min-width:0;
+}
+body[data-ditty-page="structure"] .song-active-bridge h3{
+ margin:0 0 7px;font:400 clamp(22px,2.5vw,28px)/1.35 Cinzel,Georgia,serif;
+}
+body[data-ditty-page="structure"] .song-active-bridge p{
+ font-size:16px;line-height:1.6;margin:5px 0;color:#252B2B!important;
+ overflow-wrap:anywhere;
+}
+body[data-ditty-page="structure"] .song-active-bridge-actions{
+ display:flex;flex-wrap:wrap;gap:9px;flex:1 1 300px;justify-content:flex-end;
+}
+body[data-ditty-page="structure"] .song-active-bridge-actions button{
+ min-height:44px;border-radius:7px;background:#252B2B!important;color:#FFFEFA!important;
+ border:1px solid #59625E!important;font:400 16px/1.4 Nunito,system-ui,sans-serif;
+}
+body[data-ditty-page="structure"] .song-active-bridge-actions button:disabled{
+ background:#59625E!important;color:#FFFEFA!important;opacity:.7;
+}
+@media(max-width:780px){
+ body[data-ditty-page="structure"] .song-active-bridge-actions{
+  justify-content:stretch;
+ }
+ body[data-ditty-page="structure"] .song-active-bridge-actions button{
+  flex:1 1 190px;
+ }
+}
