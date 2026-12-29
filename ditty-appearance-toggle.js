@@ -25,7 +25,10 @@
  apply(mode,false);
  function mount(){
    if(document.getElementById("ditty-appearance-toggle"))return;
-   const host=document.querySelector("header.top,header.site-header,body > header");
+   // Prefer the canonical VNV page-shortcuts row when available. All other
+   // Ditty pages retain their established header placement.
+   const host=document.querySelector("#vnvHeaderAutoPopulate .vnv-header-actions")||
+     document.querySelector("header.top .header-actions,header.site-header nav,header.top,header.site-header,body > header");
    if(!host)return;
    const button=document.createElement("button");
    button.id="ditty-appearance-toggle";

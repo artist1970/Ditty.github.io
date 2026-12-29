@@ -1,3 +1,18 @@
+## DITTY-SHELL03 · Song Structure visual refinement
+
+This incremental Song Structure layout upgrade follows the artist's two December 29 screenshots after canonical shell stabilization. It keeps the approved ticker stack, VNV header/translator, breadcrumb, charcoal/cream hero, lower toolbars and local-first audio behavior.
+
+- **Theme switch** mounts within the canonical VNV page-actions row beside Studio, Multitrack and Creative Circle; the common controller continues to use the existing saved light/dark appearance and falls back to old headers on Ditty pages not yet migrated.
+- **Hero typography** removes the internal `DEV02` prefix from public view, prominently presents **DITTY**, then **ARRANGEMENT PLANNING**, followed by the existing **SONG STRUCTURE** title.
+- **Current Song** title and project actions become a compact, wrapping horizontal toolbar, preserving every existing input ID and all associated audio/storage event handlers.
+- **Light appearance** corrects dark text inherited by button-like labels (e.g. Import music or audio / Open project) on charcoal backgrounds; normal field labels remain dark. Hidden native upload inputs remain hidden instead of consuming vertical space.
+
+Only `song-structure.html`, the shared theme-toggle mount preference, current-song panel markup and scoped `ditty-vnv-shell.css` presentation are changed. The shared panel's actual controllers and the other Ditty page layouts remain intact.
+
+**QA gate:** `node tests/ditty-shell03-layout.test.cjs`, `node tests/ditty-appearance-toggle.test.cjs`, `node tests/ditty-shell.test.cjs`, plus existing current-song/audio regression tests. Confirm real-browser light and dark modes, theme toggle placement, keyboard access, disabled controls, file import, and wrapping at tablet/mobile widths. No actual browser audit claimed yet.
+
+---
+
 ## DITTY-REVIEW01 · Finished Song Review (incremental, local-first)
 
 A new `release-review.html` workspace accepts a finished browser-decodable audio recording and locally computes simple RMS-energy window rankings. It helps the artist audition promising 12-second excerpts, choose their own in/out times, and download a JSON review sheet with song title, clip boundaries, lyric/punchline note and short-video caption. **The audio is never uploaded, edited or included in the notes file.** High-energy segments are not verified hooks, lyric recognition, engagement forecasts or evidence of virality. The artist remains the editor.
