@@ -290,3 +290,28 @@ body[data-ditty-page="structure"] .song-active-bridge-actions button:disabled{
   flex:1 1 190px;
  }
 }
+
+/* DITTY-PRO01: fluid content without stretched controls or narrow columns. */
+body[data-ditty-page="structure"]{
+ --ditty-section-width:1680px;
+ --ditty-section-gutter:clamp(10px,1.25vw,22px);
+}
+body[data-ditty-page="structure"] :is(main > .hero,main > #ditty-current-song,main > #song-workspace){
+ margin-top:8px!important;margin-bottom:10px!important;
+}
+body[data-ditty-page="structure"] main > #song-workspace{
+ padding:clamp(14px,1.9vw,28px);
+}
+body[data-ditty-page="structure"] main > #song-workspace > h2{margin:5px 0 9px}
+body[data-ditty-page="structure"] main > #song-workspace > .intro{margin:0 0 12px;max-width:100%}
+body[data-ditty-page="structure"] #song-workspace .song-active-bridge{margin-bottom:12px}
+body[data-ditty-page="structure"] #song-workspace .structure-summary{padding:12px 0}
+body[data-ditty-page="structure"] #song-workspace .timeline-panel{margin:10px 0 14px}
+body[data-ditty-page="structure"] #song-workspace .song-sections{gap:10px;margin-bottom:12px}
+body[data-ditty-page="structure"] #song-workspace .structure-actions{margin:3px 0 12px}
+body[data-ditty-page="structure"] #song-workspace .song-section{gap:10px}
+body[data-ditty-page="structure"] #song-workspace .panel{box-sizing:border-box}
+body[data-ditty-page="structure"] #vnv-global-support{
+ width:min(calc(100% - 2 * var(--ditty-section-gutter)),1680px)!important;
+ max-width:1680px!important;
+}
