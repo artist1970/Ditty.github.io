@@ -50,5 +50,23 @@ try{
   replaceLegacy:true,
   legacySelectors:["header.top","header.site-header"]
  });
+ /* The shared ticker engines each own their DOM, but their independent insert
+  * anchors can place the second ticker after the header. Reorder ONLY the
+  * existing elements on these two Ditty routes. Do not clone or remount them. */
+ function enforceTickerStack(){
+  const first=document.getElementById("vnv333NetworkTicker");
+  const second=document.getElementById("vnvTickerAutoPopulate");
+  const header=document.getElementById("vnvHeaderAutoPopulate");
+  if(!first||!second||!header||!document.body.contains(header))return false;
+  if(first.parentNode!==document.body)document.body.insertBefore(first,header);
+  if(second.parentNode!==document.body)document.body.insertBefore(second,header);
+  if(first.nextElementSibling!==second)document.body.insertBefore(first,second);
+  if(second.nextElementSibling!==header)document.body.insertBefore(second,header);
+  return true;
+ }
+ enforceTickerStack();
+ if(document.readyState==="loading"){
+  document.addEventListener("DOMContentLoaded",enforceTickerStack,{once:true});
+ }
 }catch(err){console.error("Ditty canonical VNV shell failed to mount",err)}
 })();
