@@ -1,0 +1,73 @@
+/* DITTY-SHELL01 · Ditty-specific presentation, shared VNV components retain ownership. */
+body[data-ditty-theme="refrain"] #vnvHeaderAutoPopulate{
+ background:#252B2B!important;color:#FFFEFA!important;
+ border-color:#5d6e6b!important;box-shadow:none!important;
+}
+body[data-ditty-theme="refrain"] #vnvHeaderAutoPopulate :is(a,span,button){
+ color:#FFFEFA!important;
+}
+body[data-ditty-theme="refrain"] #vnvHeaderAutoPopulate .vnv-header-menu-button{
+ background:#252B2B!important;color:#FFFEFA!important;border-radius:7px;
+}
+body[data-ditty-theme="refrain"] .ditty-breadcrumb{
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;
+ margin:0;padding:12px 20px;background:#FBF9F4;color:#252B2B;
+ font:400 16px/1.6 Nunito,"Brandon Grotesque",system-ui,sans-serif;text-align:center;
+}
+body[data-ditty-theme="refrain"] .ditty-breadcrumb a{color:#252B2B;text-underline-offset:3px}
+body[data-ditty-theme="refrain"] :is(.ditty-breadcrumb a, .ditty-breadcrumb):focus-visible{
+ outline:3px solid #B48B45;outline-offset:3px;
+}
+body[data-ditty-theme="refrain"] .ditty-breadcrumb + main{padding-top:0}
+body[data-ditty-theme="refrain"] #ditty-current-song{
+ scroll-margin-top:160px;
+}
+body[data-ditty-theme="refrain"] .ditty-hero-actions{
+ display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px auto 0;
+}
+body[data-ditty-theme="refrain"] .ditty-hero-actions a{
+ display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;
+ min-height:44px;background:#252B2B;color:#FFFEFA!important;
+ border:1px solid #252B2B;border-radius:7px;text-decoration:none;font-size:16px;
+}
+body[data-ditty-theme="refrain"] .ditty-hero-actions a:focus-visible{
+ outline:3px solid #B48B45;outline-offset:3px;
+}
+@media(max-width:640px){
+ body[data-ditty-theme="refrain"] .ditty-hero-actions a{width:100%}
+}
+
+/* Formal VNV title hero: contrast-first charcoal/cream, three-level hierarchy. */
+body[data-ditty-theme="refrain"] :is(main > .hero, #main > .page-head){
+ background:#252B2B!important;color:#FFFEFA!important;border-radius:7px;
+ padding:clamp(24px,4vw,56px) clamp(18px,4vw,54px);text-align:center;
+}
+body[data-ditty-theme="refrain"] :is(main > .hero, #main > .page-head) :is(h1,h2,h3){
+ color:#FFFEFA!important;
+}
+body[data-ditty-theme="refrain"] :is(main > .hero, #main > .page-head) .eyebrow{
+ display:block;font:400 clamp(24px,3vw,33px)/1.35 Cinzel,Georgia,serif;
+ color:#FFFEFA!important;letter-spacing:.02em;
+}
+body[data-ditty-theme="refrain"] :is(main > .hero, #main > .page-head) h1{
+ font:400 clamp(42px,6vw,66px)/1.14 Cinzel,Georgia,serif;
+ margin:12px auto 18px;overflow-wrap:anywhere;
+}
+body[data-ditty-theme="refrain"] :is(main > .hero, #main > .page-head) :is(.tagline,.sub){
+ font:400 clamp(20px,2.1vw,24px)/1.5 Nunito,"Brandon Grotesque",system-ui,sans-serif;
+ color:#FFFEFA!important;
+}
+body[data-ditty-theme="refrain"] #main > .page-head .head-tools{
+ justify-content:center;gap:12px;
+}
+body[data-ditty-theme="refrain"] #main > .page-head .head-tools a{
+ background:#FFFEFA!important;color:#252B2B!important;
+ border:1px solid #FFFEFA!important;border-radius:7px;
+}
+body[data-ditty-theme="refrain"] #main > .page-head{
+ display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:20px;
+}
+body[data-ditty-theme="refrain"] #main > .page-head > div:first-child{
+ width:100%;
+}
+body[data-ditty-theme="refrain"] #vnvHeaderAutoPopulate .vnv-header-logo{color:#FFFEFA!important}
