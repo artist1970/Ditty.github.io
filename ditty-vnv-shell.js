@@ -12,7 +12,7 @@ const actions=page==="structure"?
  * Without it the default learning-only route guard excludes music pages. */
 window.KhaemenesClassToolsConfigV1=Object.freeze({
  id:"ditty-music-studio",
- match:()=>/\\/Ditty\\.github\\.io\\/(?:index|song-structure)\\.html$|\\/Ditty\\.github\\.io\\/$/i.test(location.pathname),
+ match:()=>["/ditty.github.io/","/ditty.github.io/index.html","/ditty.github.io/song-structure.html"].includes(location.pathname.toLowerCase()),
  toggleLabel:"Tools",
  ariaLabel:"Ditty creative tools",
  tools:[
