@@ -8,7 +8,7 @@ test("every Ditty page inherits light theme after existing cosmic CSS",()=>{
   const cosmic=h.indexOf('href="refrain-ditty-theme.css"'),light=h.indexOf('href="ditty-vnv-light.css"');
   assert.ok(cosmic>=0&&light>cosmic&&light<h.indexOf("</head>"),name+" ordered stylesheet");
   assert.equal((h.match(/href="ditty-vnv-light\.css"/g)||[]).length,1,name+" one light stylesheet");
-  assert.match(h,/<body data-ditty-theme="refrain">/);
+  assert.match(h,/<body\\s+[^>]*data-ditty-theme="refrain"(?:\\s+[^>]*)?>/,name+" themed body");
   assert.ok(!h.includes('src="ditty-vnv-light.js"'),"No new runtime theme scripts");
  }
 });
