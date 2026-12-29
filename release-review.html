@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ditty | Finished Song Review</title>
+<meta name="description" content="Review an original finished recording locally, audition short excerpts and save release notes.">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="refrain-ditty-theme.css"><link rel="stylesheet" href="ditty-vnv-light.css"><link rel="stylesheet" href="ditty-appearance-toggle.css"><link rel="stylesheet" href="release-review.css">
+<script src="ditty-appearance-toggle.js"></script><script src="release-review-model.js" defer></script><script src="release-review.js" defer></script>
+</head><body data-ditty-theme="refrain">
+<a class="skip" href="#main">Skip to finished song review</a>
+<header class="site-header"><div class="brand"><span class="eyebrow">THE REFRAIN · DITTY</span><a href="index.html">Ditty Studio</a></div>
+<nav aria-label="Main"><a href="index.html">Studio</a><a href="multitrack.html">Multitrack</a><a href="release-review.html" aria-current="page">Release Review</a><a href="creative-circle.html">Creative Circle</a></nav></header>
+<main id="main" class="review-shell">
+<section class="hero"><p class="eyebrow">REVIEW-01 · LOCAL-FIRST</p><h1>Finished Song Review</h1>
+<p class="tagline">Listen carefully. Find the moment worth sharing.</p>
+<p>Import your finished WAV or another browser-decodable recording. Ditty measures audio energy and helps you audition excerpts. It does <strong>not</strong> recognize lyrics, emotions or predict virality. No uploads, external analysis or source changes.</p></section>
+<section class="panel" aria-labelledby="import-title"><h2 id="import-title">1. Bring in your finished song</h2>
+<label for="review-file">Recording (up to 128 MiB, 15 minutes analyzed)</label><input id="review-file" type="file" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg,.webm">
+<p id="review-status" role="status" aria-live="polite">No recording loaded. Files stay on your device.</p>
+<audio id="review-player" controls preload="metadata" style="width:100%" aria-label="Review recording"></audio>
+<div id="review-meta" class="review-meta" aria-live="polite"></div></section>
+<section class="panel" aria-labelledby="candidates-title"><h2 id="candidates-title">2. Listen to candidate clips</h2>
+<p>Energy-ranked 12-second windows are <strong>listening suggestions only</strong>. The loudest passage is not necessarily your catchiest lyric. Listen and select the hook yourself.</p>
+<div id="review-candidates" class="review-candidates"><p>Analyze a recording to view possible excerpts.</p></div>
+<label for="review-start">Clip start (seconds)</label><input id="review-start" type="number" min="0" step=".1" value="0">
+<label for="review-end">Clip end (seconds)</label><input id="review-end" type="number" min=".1" step=".1" value="15">
+<div class="actions"><button id="review-preview" type="button" disabled>Preview selected range</button><button id="review-stop" type="button" disabled>Stop preview</button></div>
+<p class="note">Preview changes playback position only. It does not edit or export the master recording.</p></section>
+<section class="panel" aria-labelledby="notes-title"><h2 id="notes-title">3. Prepare the release</h2>
+<label for="review-title">Song title</label><input id="review-title" type="text" maxlength="140" placeholder="Song title">
+<label for="review-hook">Most memorable lyric or moment (enter manually)</label><textarea id="review-hook" rows="3" maxlength="1000" placeholder="What happens in the selected clip?"></textarea>
+<label for="review-caption">Social caption / video idea</label><textarea id="review-caption" rows="3" maxlength="2000" placeholder="What should viewers see or respond to?"></textarea>
+<div class="actions"><button type="button" id="review-export" disabled>Download review notes (.json)</button></div>
+<p class="note">The downloadable notes contain your chosen timecodes and text, not the audio itself. There is no account login, transcription, automatic video edit, or social publishing in this increment.</p>
+</section></main>
+<footer>Ditty · The Refrain · <a href="index.html">Return to Studio</a> · Your music stays on your device</footer></body></html>
