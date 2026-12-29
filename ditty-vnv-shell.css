@@ -174,3 +174,81 @@ html[data-music-appearance="light"] body[data-ditty-page="structure"] .active-so
   grid-template-columns:1fr;
  }
 }
+
+/* DITTY-SHELL04 — one centered width authority for the Song Structure page.
+   Keep the footer full-width; align its content panels to the same 1100px grid
+   as the shared VNV support card. Do not constrain the editor's timeline inside
+   an additional narrow column. */
+body[data-ditty-page="structure"]{
+ --ditty-section-width:1100px;
+ --ditty-section-gutter:12px;
+}
+body[data-ditty-page="structure"] :is(
+ main > .hero,
+ main > #ditty-current-song,
+ main > #song-workspace
+){
+ box-sizing:border-box;
+ width:min(calc(100% - 2 * var(--ditty-section-gutter)),var(--ditty-section-width));
+ max-width:var(--ditty-section-width);
+ margin-left:auto!important;
+ margin-right:auto!important;
+}
+body[data-ditty-page="structure"] main > #song-workspace{
+ padding:clamp(22px,3vw,40px);
+}
+body[data-ditty-page="structure"] main > #song-workspace > :is(
+ .panel,.timeline-panel,.structure-summary,.structure-actions,.song-sections
+){
+ box-sizing:border-box;
+ width:100%;
+ max-width:100%;
+}
+body[data-ditty-page="structure"] main > #song-workspace .intro{
+ max-width:75ch;
+}
+body[data-ditty-page="structure"] :is(
+ main > #song-workspace .panel,
+ main > #song-workspace .timeline-panel
+){
+ min-width:0;
+}
+body[data-ditty-page="structure"] #vnv-global-support{
+ box-sizing:border-box!important;
+ width:min(calc(100% - 24px),1100px)!important;
+ max-width:1100px!important;
+}
+
+/* DITTY is the primary 66px hero, Song Structure is a secondary 40px title.
+   Existing HTML order and all page destinations remain unchanged. */
+body[data-ditty-page="structure"] main > .hero .ditty-hero-brand{
+ font:400 clamp(44px,6vw,66px)/1.12 Cinzel,Georgia,serif!important;
+ letter-spacing:.055em;
+}
+body[data-ditty-page="structure"] main > .hero h1{
+ font:400 clamp(30px,4vw,42px)/1.2 Cinzel,Georgia,serif!important;
+ margin:10px auto 15px!important;
+ letter-spacing:.045em;
+}
+
+/* The lower-left dock is an ASIDE. The broad light-theme 'aside' rule was
+   painting its full 240px root white, especially visible over the footer.
+   Override only the dock root; leave the canonical button/menu styling intact. */
+html[data-music-appearance="light"] body[data-ditty-page="structure"] aside#vnvClassToolsToolbar,
+body[data-ditty-page="structure"] aside#vnvClassToolsToolbar{
+ background:transparent!important;
+ background-image:none!important;
+ border:0!important;
+ box-shadow:none!important;
+ padding:0!important;
+}
+body[data-ditty-page="structure"] aside#vnvClassToolsToolbar #vnvClassToolsToggle{
+ background:#252B2B!important;
+ color:#FFFEFA!important;
+ border-radius:7px!important;
+}
+@media(max-width:600px){
+ body[data-ditty-page="structure"] main > #song-workspace{
+  padding:22px 16px;
+ }
+}
