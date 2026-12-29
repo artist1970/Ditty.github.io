@@ -78,3 +78,99 @@ body[data-ditty-page="studio"] #vnvTickerAutoPopulate,
 body[data-ditty-page="structure"] #vnvTickerAutoPopulate{
  top:var(--vnv-333-ticker-height,33px)!important;
 }
+
+/* DITTY-SHELL03 · Song Structure presentation refinements.
+   Scoped to the affected page; no imported VNV engine is replaced. */
+body[data-ditty-page="structure"] .ditty-hero-identity{
+ display:flex;flex-direction:column;align-items:center;gap:5px;margin:0 auto 16px;
+}
+body[data-ditty-page="structure"] main > .hero .ditty-hero-brand{
+ margin:0;color:#FFFEFA!important;font:400 clamp(35px,4.4vw,48px)/1.2 Cinzel,Georgia,serif;
+ letter-spacing:.055em;
+}
+body[data-ditty-page="structure"] main > .hero .ditty-hero-kicker{
+ margin:0;color:#FFFEFA!important;font:400 clamp(17px,2vw,22px)/1.4 Nunito,"Brandon Grotesque",system-ui,sans-serif;
+ letter-spacing:.13em;
+}
+body[data-ditty-page="structure"] main > .hero h1{margin-top:8px}
+
+/* The actual canonical VNV shortcuts row holds the appearance toggle.
+   The toggle remains one shared controller with no duplicated button. */
+body[data-ditty-page="structure"] #vnvHeaderAutoPopulate .vnv-header-actions{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;
+}
+body[data-ditty-page="structure"] #vnvHeaderAutoPopulate .vnv-header-actions .ditty-appearance-toggle{
+ margin:0!important;min-height:40px;padding:7px 13px;
+ background:#252B2B!important;color:#FFFEFA!important;
+ border:1px solid #C8B585!important;border-radius:7px!important;
+ font:400 16px/1.3 Nunito,system-ui,sans-serif!important;
+}
+
+/* Compact Current Song: one clean, full-width action bar below its heading,
+   with all original controls and identifiers retained. */
+body[data-ditty-page="structure"] #ditty-current-song .active-song-head{
+ display:flex;flex-direction:column;align-items:stretch;gap:10px;
+}
+body[data-ditty-page="structure"] #ditty-current-song .active-song-heading h2{
+ margin:0;
+}
+body[data-ditty-page="structure"] #ditty-current-song .active-song-topbar{
+ display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;
+ gap:8px;padding:10px 0 4px;border-top:1px solid var(--as-line);
+}
+body[data-ditty-page="structure"] #ditty-current-song .active-song-topbar > :is(button,.active-song-button){
+ flex:0 1 auto;display:inline-flex;align-items:center;justify-content:center;
+ min-height:42px;padding:9px 12px;margin:0;
+ white-space:normal;text-align:center;
+}
+body[data-ditty-page="structure"] #ditty-current-song .active-song-topbar .active-song-role{
+ display:inline-flex;align-items:center;gap:7px;margin:0;flex:0 1 auto;
+ min-height:42px;
+}
+body[data-ditty-page="structure"] #ditty-current-song .active-song-topbar .active-song-role select{
+ margin:0;min-height:42px;
+}
+body[data-ditty-page="structure"] #ditty-current-song input[hidden]{
+ display:none!important;
+}
+
+/* Light-mode button contrast: generic 'label' and desk 'span' selectors
+   previously forced dark ink onto charcoal controls. */
+html[data-music-appearance="light"] body[data-ditty-page="structure"] :is(
+ label.active-song-button,label.file-action,.active-song-desk .active-song-button,
+ .active-song-desk button:not(:disabled),.active-song-desk button:disabled,
+ .active-song-desk .active-song-positioned,
+ .ditty-hero-actions a
+){color:#FFFEFA!important}
+html[data-music-appearance="light"] body[data-ditty-page="structure"] :is(
+ .active-song-desk button,.active-song-desk .active-song-button,
+ .section .file-action,.ditty-hero-actions a
+){
+ background:#252B2B!important;color:#FFFEFA!important;
+ border-color:#59625E!important;
+}
+html[data-music-appearance="light"] body[data-ditty-page="structure"] .active-song-desk button:disabled{
+ background:#59625E!important;color:#FFFEFA!important;opacity:.68;
+}
+html[data-music-appearance="light"] body[data-ditty-page="structure"] .active-song-desk button:hover:not(:disabled){
+ background:#3D4945!important;color:#FFFFFF!important;
+}
+html[data-music-appearance="light"] body[data-ditty-page="structure"] .active-song-desk :is(label.active-song-role,.active-song-role span){
+ color:#080B0F!important;
+}
+@media(max-width:750px){
+ body[data-ditty-page="structure"] #ditty-current-song .active-song-topbar{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ }
+ body[data-ditty-page="structure"] #ditty-current-song .active-song-topbar > *{
+  width:100%;min-width:0;justify-content:center;
+ }
+ body[data-ditty-page="structure"] #ditty-current-song .active-song-topbar .active-song-role select{
+  min-width:0;max-width:100%;
+ }
+}
+@media(max-width:470px){
+ body[data-ditty-page="structure"] #ditty-current-song .active-song-topbar{
+  grid-template-columns:1fr;
+ }
+}
