@@ -45,6 +45,28 @@ function volume(t,id,gain){return replace(t,id,{gain})}
 function mute(t,id,muted){return replace(t,id,{mute:muted})}
 function remove(t,id){const v=clean(t);if(!v.clips.some(c=>c.id===id))fail("Unknown clip.");return clean({...v,clips:v.clips.filter(c=>c.id!==id)})}
 function add(t,clip){const v=clean(t);if(v.clips.length>=MAX_CLIPS)fail("Timeline clip limit reached.");return clean({...v,clips:[...v.clips,clip]})}
+/* CTRL01: pure, source-preserving pointer edits. A drag changes the
+ * positioned clip only; trim-start advances the source IN and timeline AT
+ * equally so its right edge stays still. Snap is optional and bounded. */
+function visualEdit(t,id,mode,delta,grid=0){
+ if(!["move","trim-start","trim-end"].includes(mode)||!Number.isFinite(delta)||!Number.isFinite(grid)||grid<0||grid>60)fail("Invalid visual editing gesture.");
+ const v=clean(t),c=v.clips.find(x=>x.id===id);
+ if(!c)fail("Unknown clip.");
+ const snapped=n=>grid?Math.round(n/grid)*grid:n;
+ const rounded=n=>Math.round(n*1000)/1000;
+ let at=c.at,sourceIn=c.in,sourceOut=c.out;
+ if(mode==="move"){
+  at=rounded(Math.max(0,Math.min(MAX_DURATION-(c.out-c.in),snapped(c.at+delta))));
+ }else if(mode==="trim-start"){
+  const maximum=c.out-c.in-.001;
+  const shift=rounded(Math.max(-Math.min(c.in,c.at),Math.min(maximum,snapped(delta))));
+  at=rounded(c.at+shift);sourceIn=rounded(c.in+shift);
+ }else{
+  const maxEnd=MAX_DURATION-c.at+c.in;
+  sourceOut=rounded(Math.max(c.in+.001,Math.min(maxEnd,snapped(c.out+delta))));
+ }
+ return replace(v,id,{at,in:sourceIn,out:sourceOut});
+}
 function visible(t,position){return clean(t).clips.filter(c=>!c.mute&&c.at<=position&&c.at+c.out-c.in>position)}
 function segments(t,buffers){
  const clips=clean(t).clips;
@@ -54,7 +76,7 @@ function segments(t,buffers){
   return {id:c.id,source:c.source,buffer:b,at:c.at,in:c.in,out:Math.min(c.out,b.duration),gain:c.gain};
  });
 }
-const api=Object.freeze({SCHEMA,MAX_CLIPS,MAX_DURATION,clean,empty,defaults,duration,split,move,trim,volume,mute,remove,add,visible,segments});
+const api=Object.freeze({SCHEMA,MAX_CLIPS,MAX_DURATION,clean,empty,defaults,duration,split,move,trim,volume,mute,remove,add,visualEdit,visible,segments});
 root.DittyTimelineModel=api;
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
