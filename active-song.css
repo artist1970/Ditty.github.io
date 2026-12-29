@@ -43,3 +43,77 @@
 .active-song-timeline .active-song-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:800px){.active-song-timeline .active-song-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.active-song-timeline .active-song-fields{grid-template-columns:1fr}}
+
+/* DITTY-CTRL01: visual clip editing is an additional view of the SAME
+ * positioned song timeline. Original audio data and numeric inputs stay intact. */
+.active-song-desk .as-visual-controls{
+ display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:12px;
+ padding:12px 0;
+}
+.active-song-desk .as-visual-controls label{display:inline-flex;align-items:center;gap:10px;font-size:16px}
+.active-song-desk .as-visual-controls input[type=range]{width:clamp(120px,16vw,220px);accent-color:#B48B45}
+.active-song-desk .as-visual-controls select{
+ padding:8px 10px;border-radius:7px;background:#FFFEFA;color:#252B2B;
+ font:400 16px/1.4 Nunito,system-ui,sans-serif;min-height:44px;
+}
+.active-song-desk .as-visual-viewport{
+ width:100%;max-width:100%;overflow:auto;overscroll-behavior-inline:contain;
+ border:1px solid var(--as-line);border-radius:7px;background:#F6F4EE;
+ scrollbar-gutter:stable;
+}
+.active-song-desk .as-visual-board{
+ position:relative;min-height:130px;width:100%;padding:0 0 10px;
+ background:repeating-linear-gradient(90deg,#E5E9E5 0 1px,#F6F4EE 1px 80px);
+ color:#252B2B;font-size:16px;
+}
+.active-song-desk .as-visual-ruler{
+ position:relative;height:34px;background:#E8E4D9;
+ border-bottom:1px solid #C7BFAE;
+}
+.active-song-desk .as-visual-ruler span{
+ position:absolute;top:5px;font:400 14px/1.2 Nunito,system-ui,sans-serif;
+ color:#252B2B;white-space:nowrap;
+}
+.active-song-desk .as-visual-row{
+ position:relative;min-height:72px;border-bottom:1px solid #CFD4CB;
+}
+.active-song-desk .as-visual-row-label{
+ position:absolute;top:2px;left:8px;font-size:14px;line-height:1.4;color:#252B2B!important;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px;
+}
+.active-song-desk .as-visual-region{
+ position:absolute;top:27px;display:flex;align-items:stretch;
+ height:40px;min-width:12px;max-width:none;
+ border:1px solid #466554;border-radius:7px;
+ background:#D7E6D9;color:#23372A;
+ cursor:grab;touch-action:pan-y;
+ overflow:hidden;user-select:none;
+}
+.active-song-desk .as-visual-region.selected{
+ outline:2px solid #B48B45;outline-offset:1px;
+}
+.active-song-desk .as-visual-region.dragging{cursor:grabbing;opacity:.75}
+.active-song-desk .as-visual-region-name{
+ display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;
+ padding:8px 6px;white-space:nowrap;font:600 15px/1.4 Nunito,system-ui,sans-serif;
+ color:#23372A!important;text-align:center;
+}
+.active-song-desk .as-visual-handle{
+ flex:0 0 10px;display:block;background:#547665;cursor:ew-resize;
+ min-height:38px;
+}
+.active-song-desk .as-visual-handle.start{border-right:1px solid #345B47}
+.active-song-desk .as-visual-handle.end{border-left:1px solid #345B47}
+.active-song-desk .as-legacy-clips{margin:14px 0}
+.active-song-desk .as-legacy-clips summary{
+ cursor:pointer;font-size:16px;line-height:1.5;
+}
+.active-song-desk .as-visual-viewport:focus-visible,
+.active-song-desk .as-visual-region:focus-visible{
+ outline:3px solid #B48B45;outline-offset:3px;
+}
+@media(max-width:650px){
+ .active-song-desk .as-visual-controls{align-items:flex-start;gap:8px}
+ .active-song-desk .as-visual-controls label{width:100%;justify-content:space-between}
+ .active-song-desk .as-visual-viewport{min-height:146px}
+}
