@@ -36,3 +36,38 @@ body[data-ditty-theme="refrain"] .ditty-hero-actions a:focus-visible{
 @media(max-width:640px){
  body[data-ditty-theme="refrain"] .ditty-hero-actions a{width:100%}
 }
+
+/* Formal VNV title hero: contrast-first charcoal/cream, three-level hierarchy. */
+body[data-ditty-theme="refrain"] :is(main > .hero, #main > .page-head){
+ background:#252B2B!important;color:#FFFEFA!important;border-radius:7px;
+ padding:clamp(24px,4vw,56px) clamp(18px,4vw,54px);text-align:center;
+}
+body[data-ditty-theme="refrain"] :is(main > .hero, #main > .page-head) :is(h1,h2,h3){
+ color:#FFFEFA!important;
+}
+body[data-ditty-theme="refrain"] :is(main > .hero, #main > .page-head) .eyebrow{
+ display:block;font:400 clamp(24px,3vw,33px)/1.35 Cinzel,Georgia,serif;
+ color:#FFFEFA!important;letter-spacing:.02em;
+}
+body[data-ditty-theme="refrain"] :is(main > .hero, #main > .page-head) h1{
+ font:400 clamp(42px,6vw,66px)/1.14 Cinzel,Georgia,serif;
+ margin:12px auto 18px;overflow-wrap:anywhere;
+}
+body[data-ditty-theme="refrain"] :is(main > .hero, #main > .page-head) :is(.tagline,.sub){
+ font:400 clamp(20px,2.1vw,24px)/1.5 Nunito,"Brandon Grotesque",system-ui,sans-serif;
+ color:#FFFEFA!important;
+}
+body[data-ditty-theme="refrain"] #main > .page-head .head-tools{
+ justify-content:center;gap:12px;
+}
+body[data-ditty-theme="refrain"] #main > .page-head .head-tools a{
+ background:#FFFEFA!important;color:#252B2B!important;
+ border:1px solid #FFFEFA!important;border-radius:7px;
+}
+body[data-ditty-theme="refrain"] #main > .page-head{
+ display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:20px;
+}
+body[data-ditty-theme="refrain"] #main > .page-head > div:first-child{
+ width:100%;
+}
+body[data-ditty-theme="refrain"] #vnvHeaderAutoPopulate .vnv-header-logo{color:#FFFEFA!important}
