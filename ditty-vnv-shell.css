@@ -71,3 +71,10 @@ body[data-ditty-theme="refrain"] #main > .page-head > div:first-child{
  width:100%;
 }
 body[data-ditty-theme="refrain"] #vnvHeaderAutoPopulate .vnv-header-logo{color:#FFFEFA!important}
+
+/* DITTY-SHELL02: both sticky tickers form a continuous stack.
+ * The second ticker follows the 333 ticker, not the page header. */
+body[data-ditty-page="studio"] #vnvTickerAutoPopulate,
+body[data-ditty-page="structure"] #vnvTickerAutoPopulate{
+ top:var(--vnv-333-ticker-height,33px)!important;
+}
